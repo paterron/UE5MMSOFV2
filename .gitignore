@@ -1,0 +1,63 @@
+# === GROK ===
+# === Unreal Engine Standard ===
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+*.VC.db
+*.opensdf
+*.sdf
+*.sln
+*.suo
+*.xcodeproj
+*.xcworkspace
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.userosscache
+*.sln.docstates
+
+# === Große Content-Dateien (lokal lassen) ===
+# Häufigste große Asset-Typen
+*.uasset
+*.umap
+*.uexp
+*.ubulk
+*.uptnl
+
+# Ganze Content-Ordner die meistens riesig sind (anpassen nach deiner Struktur)
+Content/Raw/
+Content/Textures/
+Content/Meshes/
+Content/Characters/
+Content/Environments/
+Content/Levels/
+Content/Maps/
+Content/Audio/
+Content/Sounds/
+Content/Movies/
+Content/Cinematics/
+Content/FX/
+Content/Particles/
+Content/Animations/
+Content/Materials/   # falls sehr groß, sonst auskommentieren
+
+# === Optional: Bestimmte Ordner trotzdem behalten ===
+# Wenn du z.B. wichtige Data Assets oder Configs versionieren willst:
+# !Content/Data/
+# !Content/DataAssets/
+# !Content/Configs/
+
+# === Sonstiges ===
+*.log
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# === ME ===
+*.pak
+

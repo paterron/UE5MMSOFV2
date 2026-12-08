@@ -1,0 +1,69 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "SOFModInfo.h"
+#include "SOFModManager.generated.h"
+
+#include "Engine/AssetManager.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+
+class USOFContentRegistry;
+
+UCLASS()
+class SPACEOPERAFRAMEWORK_API USOFModManager : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+
+	/** Scannt den Mods-Ordner und liest alle mod.json */
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	void ScanForMods();
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Mods")
+	TArray<FSOFModInfo> GetFoundMods() const;
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	bool EnableMod(const FString& ModId);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	bool DisableMod(const FString& ModId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Mods")
+	bool IsModEnabled(const FString& ModId) const;
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	void EnableAllMods();
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	void DisableAllMods();
+
+protected:
+	bool LoadModManifest(const FString& ModDirectory, FSOFModInfo& OutInfo);
+	bool MountMod(FSOFModInfo& ModInfo);
+	bool UnmountMod(FSOFModInfo& ModInfo);
+	void RegisterModContent(const FSOFModInfo& ModInfo);
+	void UnregisterModContent(const FSOFModInfo& ModInfo);
+
+	/** Lädt alle relevanten Primary Data Assets eines Mods */
+	void LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo);
+
+	/** Hilfsfunktion: Sucht Assets eines bestimmten Typs unter dem Mount Point */
+	template<typename T>
+	TArray<T*> LoadAssetsOfType(const FString& MountPoint, FName AssetType);
+
+private:
+	UPROPERTY()
+	TMap<FString, FSOFModInfo> FoundMods;
+
+	UPROPERTY()
+	TObjectPtr<USOFContentRegistry> ContentRegistry;
+
+	/** Relativer Pfad zum Mods-Ordner (z.B. "Mods") */
+	FString ModsDirectory = TEXT("Mods");
+};
