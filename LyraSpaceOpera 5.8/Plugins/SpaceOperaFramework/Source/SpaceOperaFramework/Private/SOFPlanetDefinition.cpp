@@ -3,10 +3,10 @@
 
 #include "SOFPlanetDefinition.h"
 
-SOFPlanetDefinition::SOFPlanetDefinition()
-{
-}
+//SOFPlanetDefinition::SOFPlanetDefinition()
+//{
+//}
 
-SOFPlanetDefinition::~SOFPlanetDefinition()
-{
-}
+//SOFPlanetDefinition::~SOFPlanetDefinition()
+//{
+//}

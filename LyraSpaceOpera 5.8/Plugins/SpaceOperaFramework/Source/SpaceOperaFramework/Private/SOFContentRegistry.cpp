@@ -34,7 +34,11 @@ void USOFContentRegistry::UnregisterWeaponsFromMod(const FString& ModId)
 TArray<USOFWeaponDefinition*> USOFContentRegistry::GetAllWeapons() const
 {
 	TArray<USOFWeaponDefinition*> Result;
-	WeaponLookup.GenerateValueArray(Result);
+	Result.Reserve(WeaponLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFWeaponDefinition>>& Pair : WeaponLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
 	return Result;
 }
 
@@ -78,8 +82,14 @@ void USOFContentRegistry::UnregisterPlanetsFromMod(const FString& ModId)
 TArray<USOFPlanetDefinition*> USOFContentRegistry::GetAllPlanets() const
 {
 	TArray<USOFPlanetDefinition*> Result;
-	PlanetLookup.GenerateValueArray(Result);
+	//PlanetLookup.GenerateValueArray(Result);
+	Result.Reserve(PlanetLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFPlanetDefinition>>& Pair : PlanetLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
 	return Result;
+
 }
 
 USOFPlanetDefinition* USOFContentRegistry::FindPlanet(FName PlanetId) const

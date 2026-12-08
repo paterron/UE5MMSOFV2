@@ -2,13 +2,13 @@
 
 #pragma once
 
+#include "Engine/AssetManager.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "SOFModInfo.h"
 #include "SOFModManager.generated.h"
-
-#include "Engine/AssetManager.h"
-#include "AssetRegistry/AssetRegistryModule.h"
 
 class USOFContentRegistry;
 

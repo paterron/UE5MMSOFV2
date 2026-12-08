@@ -11,7 +11,7 @@
 #include "Misc/FileHelper.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
-#include "HAL/PlatformFileManager.h"w
+#include "HAL/PlatformFileManager.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/AssetManager.h"
@@ -28,22 +28,22 @@ void USOFModManager::Initialize(FSubsystemCollectionBase& Collection)
 	// Primary Asset Type Registrierung im Ordner /Game/Data/Items
 
 	// Entspricht ("SOFWeapon")
-	UAssetManager::ScanPathsForPrimaryAssets(
+	/*UAssetManager::ScanPathsForPrimaryAssets(
 		FPrimaryAssetType(TEXT("SOFWeapon")),
 		TEXT("/Game"),
 		USOFWeaponDefinition::StaticClass(),
 		false, // bHasBlueprintClasses=False
 		false  // bIsEditorOnly=False
-	);
+	);*/
 
 	// Entspricht ("SOFPlanet")
-	ScanPathsForPrimaryAssets(
+	/*ScanPathsForPrimaryAssets(
 		FPrimaryAssetType(TEXT("SOFPlanet")),
 		TEXT("/Game"),
 		USOFPlanetDefinition::StaticClass(),
 		false, // bHasBlueprintClasses=False
 		false  // bIsEditorOnly=False
-	);
+	);*/
 
 	Super::Initialize(Collection);
 

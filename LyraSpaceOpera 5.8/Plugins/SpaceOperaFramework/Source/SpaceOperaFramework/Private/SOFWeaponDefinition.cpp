@@ -3,10 +3,10 @@
 
 #include "SOFWeaponDefinition.h"
 
-SOFWeaponDefinition::SOFWeaponDefinition()
-{
-}
+//SOFWeaponDefinition::SOFWeaponDefinition()
+//{
+//}
 
-SOFWeaponDefinition::~SOFWeaponDefinition()
-{
-}
+//SOFWeaponDefinition::~SOFWeaponDefinition()
+//{
+//}
