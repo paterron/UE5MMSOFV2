@@ -1,18 +1,28 @@
 #include "UI/SOFUISubsystem.h"
 #include "UI/SOFMainMenuWidget.h"
+#include "UI/SOFMenuStyle.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/GameInstance.h"
+#include "TimerManager.h"
 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
-    // Optional: Menü automatisch beim Start zeigen
-    ShowMainMenu();
+
+    FSOFMenuStyle::Initialize();
+
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        FTimerHandle TimerHandle;
+        GI->GetTimerManager().SetTimer(TimerHandle, this, &USOFUISubsystem::ShowMainMenu, 1.0f, false);
+    }
 }
 
 void USOFUISubsystem::Deinitialize()
 {
     HideMainMenu();
+    FSOFMenuStyle::Shutdown();
     Super::Deinitialize();
 }
 
@@ -20,32 +30,15 @@ void USOFUISubsystem::ShowMainMenu()
 {
     if (MainMenuWidget.IsValid())
     {
-        return; // schon sichtbar
+        return;
     }
 
     MainMenuWidget = SNew(SSOFMainMenuWidget)
-        .OnPlayClicked(FSimpleDelegate::CreateLambda([]()
-        {
-            UE_LOG(LogTemp, Log, TEXT("Play clicked"));
-            // TODO: Level laden
-        }))
-        .OnOptionsClicked(FSimpleDelegate::CreateLambda([]()
-        {
-            UE_LOG(LogTemp, Log, TEXT("Options clicked"));
-        }))
-        .OnModManagerClicked(FSimpleDelegate::CreateLambda([]()
-        {
-            UE_LOG(LogTemp, Log, TEXT("Mod Manager clicked"));
-            // TODO: Mod Manager öffnen
-        }))
-        .OnCreditsClicked(FSimpleDelegate::CreateLambda([]()
-        {
-            UE_LOG(LogTemp, Log, TEXT("Credits clicked"));
-        }))
-        .OnQuitClicked(FSimpleDelegate::CreateLambda([]()
-        {
-            FPlatformMisc::RequestExit(false);
-        }));
+        .OnPlayClicked(FSimpleDelegate::CreateLambda([]() { UE_LOG(LogTemp, Log, TEXT("Play clicked")); }))
+        .OnOptionsClicked(FSimpleDelegate::CreateLambda([]() { UE_LOG(LogTemp, Log, TEXT("Options clicked")); }))
+        .OnModManagerClicked(FSimpleDelegate::CreateLambda([]() { UE_LOG(LogTemp, Log, TEXT("Mod Manager clicked")); }))
+        .OnCreditsClicked(FSimpleDelegate::CreateLambda([]() { UE_LOG(LogTemp, Log, TEXT("Credits clicked")); }))
+        .OnQuitClicked(FSimpleDelegate::CreateLambda([]() { FPlatformMisc::RequestExit(false); }));
 
     if (GEngine && GEngine->GameViewport)
     {

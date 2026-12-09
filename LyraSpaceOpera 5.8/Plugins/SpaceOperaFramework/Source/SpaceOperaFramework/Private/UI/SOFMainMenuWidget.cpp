@@ -1,11 +1,14 @@
 #include "UI/SOFMainMenuWidget.h"
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"               // <-- richtig, nicht Layout/
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/CoreStyle.h"
+
+#include "UI/SOFMenuStyle.h"
 
 
 void SSOFMainMenuWidget::Construct(const FArguments& InArgs)
@@ -76,21 +79,74 @@ void SSOFMainMenuWidget::Construct(const FArguments& InArgs)
     ];
 }
 
+/*
+// glow 1
 TSharedRef<SWidget> SSOFMainMenuWidget::MakeMenuButton(const FText& Label, FSimpleDelegate Callback)
 {
-    return SNew(SButton)
-        .HAlign(HAlign_Center)
-        .VAlign(VAlign_Center)
-        .ContentPadding(FMargin(0, 12))
-        .OnClicked_Lambda([Callback]()
-        {
-            Callback.ExecuteIfBound();
-            return FReply::Handled();
-        })
+    return SNew(SBorder)
+        .Padding(2.f)
+        .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+        .BorderBackgroundColor(FLinearColor(0.2f, 0.6f, 1.0f, 0.0f))   // Glow wird bei Hover sichtbar
         [
-            SNew(STextBlock)
-            .Text(Label)
-            .Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
-            .Justification(ETextJustify::Center)
+            SNew(SButton)
+                .ButtonStyle(&FSOFMenuStyle::Get().GetWidgetStyle<FButtonStyle>("SOF.MenuButton"))
+                .HAlign(HAlign_Center)
+                .VAlign(VAlign_Center)
+                .ContentPadding(FMargin(0, 14))
+                .OnHovered_Lambda([]() { /* optional später animieren *//*})
+                .OnClicked_Lambda([Callback]()
+                    {
+                        Callback.ExecuteIfBound();
+                        return FReply::Handled();
+                    })
+                [
+                    SNew(STextBlock)
+                        .Text(Label)
+                        .TextStyle(&FSOFMenuStyle::Get().GetWidgetStyle<FTextBlockStyle>("SOF.MenuButtonText"))
+                        .Justification(ETextJustify::Center)
+                ]
+        ];
+}*/
+
+TSharedRef<SWidget> SSOFMainMenuWidget::MakeMenuButton(const FText& Label, FSimpleDelegate Callback)
+{
+    TSharedPtr<SBorder> GlowBorder;
+
+    return SAssignNew(GlowBorder, SBorder)
+        .Padding(3.f)
+        .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+        .BorderBackgroundColor(FLinearColor(0.15f, 0.5f, 1.0f, 0.0f))
+        [
+            SNew(SButton)
+                .ButtonStyle(&FSOFMenuStyle::Get().GetWidgetStyle<FButtonStyle>("SOF.MenuButton"))
+                .HAlign(HAlign_Center)
+                .VAlign(VAlign_Center)
+                .ContentPadding(FMargin(0, 14))
+                .OnHovered_Lambda([GlowBorder]()
+                    {
+                        if (GlowBorder.IsValid())
+                        {
+                            GlowBorder->SetBorderBackgroundColor(FLinearColor(0.2f, 0.7f, 1.0f, 0.45f));
+                        }
+                    })
+                .OnUnhovered_Lambda([GlowBorder]()
+                    {
+                        if (GlowBorder.IsValid())
+                        {
+                            GlowBorder->SetBorderBackgroundColor(FLinearColor(0.15f, 0.5f, 1.0f, 0.0f));
+                        }
+                    })
+                .OnClicked_Lambda([Callback]()
+                    {
+                        Callback.ExecuteIfBound();
+                        return FReply::Handled();
+                    })
+                [
+                    SNew(STextBlock)
+                        .Text(Label)
+                        .TextStyle(&FSOFMenuStyle::Get().GetWidgetStyle<FTextBlockStyle>("SOF.MenuButtonText"))
+                        .Justification(ETextJustify::Center)
+                ]
         ];
 }
+
