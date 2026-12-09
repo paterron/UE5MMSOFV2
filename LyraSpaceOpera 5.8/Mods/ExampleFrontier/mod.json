@@ -1,0 +1,13 @@
+JSON{
+  "id": "com.sof.examplefrontier",
+  "name": "Example Frontier",
+  "version": "1.0.0",
+  "author": "Paterron",
+  "description": "Minimal example mod with one weapon and one planet.",
+  "engine": "5.3+",
+  "dependencies": [],
+  "provides": {
+    "weapons": ["LaserCarbine"],
+    "planets": ["NewEden"]
+  }
+}

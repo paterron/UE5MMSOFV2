@@ -364,6 +364,12 @@
 			"Name": "PlatformDLC",
 			"Enabled": true
 		},
+
+		{
+  			"Name": "SpaceOperaFramework",
+  			"Enabled": true
+		},
+
 		{
 			"Name": "VisualStudioTools",
 			"Enabled": true,

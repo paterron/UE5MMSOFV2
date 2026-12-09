@@ -21,6 +21,10 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
+	/** Debug / Test */
+	void RegisterConsoleCommands();
+	void UnregisterConsoleCommands();
+
 	/** Scannt den Mods-Ordner und liest alle mod.json */
 	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
 	void ScanForMods();
@@ -42,6 +46,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
 	void DisableAllMods();
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Mods")
+	USOFContentRegistry* GetContentRegistry() const { return ContentRegistry; }
 
 protected:
 	bool LoadModManifest(const FString& ModDirectory, FSOFModInfo& OutInfo);
@@ -66,4 +73,7 @@ private:
 
 	/** Relativer Pfad zum Mods-Ordner (z.B. "Mods") */
 	FString ModsDirectory = TEXT("Mods");
+
+	// Debug / Test: Konsolenbefehle registrieren
+	TArray<IConsoleObject*> ConsoleCommands;
 };

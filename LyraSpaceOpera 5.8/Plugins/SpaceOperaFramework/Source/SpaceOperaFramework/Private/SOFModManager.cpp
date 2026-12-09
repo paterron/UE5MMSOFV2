@@ -17,6 +17,9 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 
+#include "HAL/IConsoleManager.h"
+
+
 // Standardverzeichnisse für das Scannen von Assets
 //static const TArray<FString> ScanDirectories = {
 //	TEXT("/Game"),
@@ -28,32 +31,41 @@ void USOFModManager::Initialize(FSubsystemCollectionBase& Collection)
 	// Primary Asset Type Registrierung im Ordner /Game/Data/Items
 
 	// Entspricht ("SOFWeapon")
-	/*UAssetManager::ScanPathsForPrimaryAssets(
+	UAssetManager::Get().ScanPathsForPrimaryAssets(
 		FPrimaryAssetType(TEXT("SOFWeapon")),
-		TEXT("/Game"),
+		TArray<FString>{ TEXT("/Game") },
 		USOFWeaponDefinition::StaticClass(),
-		false, // bHasBlueprintClasses=False
-		false  // bIsEditorOnly=False
-	);*/
+		false,
+		false
+	);
 
 	// Entspricht ("SOFPlanet")
-	/*ScanPathsForPrimaryAssets(
+	UAssetManager::Get().ScanPathsForPrimaryAssets(
 		FPrimaryAssetType(TEXT("SOFPlanet")),
-		TEXT("/Game"),
+		TArray<FString>{ TEXT("/Game") },
 		USOFPlanetDefinition::StaticClass(),
 		false, // bHasBlueprintClasses=False
 		false  // bIsEditorOnly=False
-	);*/
+	);
+
+	// Debug / Test
+	UE_LOG(LogTemp, Warning, TEXT("SOF: ModManager Initialize"));
 
 	Super::Initialize(Collection);
 
 	ContentRegistry = NewObject<USOFContentRegistry>(this);
+
+	// Debug / Test
+	RegisterConsoleCommands();
 
 	ScanForMods();
 }
 
 void USOFModManager::Deinitialize()
 {
+	// Debug / Test
+	UnregisterConsoleCommands();
+
 	DisableAllMods();
 	Super::Deinitialize();
 }
@@ -358,3 +370,93 @@ TArray<T*> USOFModManager::LoadAssetsOfType(const FString& MountPoint, FName Ass
 //
 //	return Result;
 //}
+
+// debug / Test: Konsolenbefehle registrieren
+void USOFModManager::RegisterConsoleCommands()
+{
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ScanMods"),
+		TEXT("Scan for SOF mods"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				ScanForMods();
+				UE_LOG(LogTemp, Warning, TEXT("SOF: Scan complete. Found %d mods"), FoundMods.Num());
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.EnableMod"),
+		TEXT("Enable a mod by id"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([this](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Usage: SOF.EnableMod <ModId>"));
+					return;
+				}
+				EnableMod(Args[0]);
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListMods"),
+		TEXT("List found mods"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				for (const auto& Pair : FoundMods)
+				{
+					const FSOFModInfo& M = Pair.Value;
+					UE_LOG(LogTemp, Warning, TEXT("SOF Mod: %s | %s | mounted=%d enabled=%d"),
+						*M.ModId, *M.DisplayName, M.bIsMounted, M.bIsEnabled);
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListWeapons"),
+		TEXT("List registered weapons"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (!ContentRegistry) return;
+				for (USOFWeaponDefinition* W : ContentRegistry->GetAllWeapons())
+				{
+					if (W)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("Weapon: %s (%s)"),
+							*W->WeaponId.ToString(), *W->DisplayName.ToString());
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListPlanets"),
+		TEXT("List registered planets"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (!ContentRegistry) return;
+				for (USOFPlanetDefinition* P : ContentRegistry->GetAllPlanets())
+				{
+					if (P)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("Planet: %s (%s)"),
+							*P->PlanetId.ToString(), *P->DisplayName.ToString());
+					}
+				}
+			}),
+		ECVF_Default
+	));
+}
+
+void USOFModManager::UnregisterConsoleCommands()
+{
+	for (IConsoleObject* Cmd : ConsoleCommands)
+	{
+		IConsoleManager::Get().UnregisterConsoleObject(Cmd);
+	}
+	ConsoleCommands.Empty();
+}
