@@ -12,6 +12,11 @@ void FSOFMenuStyle::Initialize()
     {
         StyleInstance = MakeShareable(new FSlateStyleSet(GetStyleSetName()));
 
+        // Abgerundeter Glow-Brush
+        //StyleInstance->Set("SOF.MenuButton.Glow", FSlateRoundedBoxBrush(
+        //    FLinearColor(0.25f, 0.7f, 1.0f, 1.0f), 14.f)
+        //);
+
         StyleInstance->Set("SOF.MenuButton", FButtonStyle()
             .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.12f, 0.28f, 0.48f, 0.65f), 10.f))
             .SetHovered(FSlateRoundedBoxBrush(FLinearColor(0.30f, 0.65f, 1.0f, 0.85f), 10.f))

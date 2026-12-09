@@ -17,4 +17,15 @@ public:
 
 private:
     TSharedRef<SWidget> MakeMenuButton(const FText& Label, FSimpleDelegate Callback);
+
+    // Für die Glow-Animation
+    struct FButtonGlow
+    {
+        TSharedPtr<SBorder> Border;
+        float CurrentAlpha = 0.f;
+        float TargetAlpha = 0.f;
+    };
+    TArray<FButtonGlow> ButtonGlows;
+
+    virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 };
