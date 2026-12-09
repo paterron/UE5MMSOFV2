@@ -13,6 +13,8 @@
 
 void SSOFMainMenuWidget::Construct(const FArguments& InArgs)
 {
+    LogoTexture = InArgs._LogoTexture;
+
     ChildSlot
         [
             SNew(SOverlay)
@@ -46,13 +48,83 @@ void SSOFMainMenuWidget::Construct(const FArguments& InArgs)
                                         // Logo-Platzhalter
                                         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 24)
                                         [
+                                            SNew(SBox)
+                                                .WidthOverride(280.f)
+                                                .HeightOverride(140.f)
+                                                [
+                                                    SNew(SImage)
+                                                        .Image_Lambda([this]() -> const FSlateBrush*
+                                                            {
+                                                                static FSlateBrush LogoBrush;
+                                                                if (LogoTexture)
+                                                                {
+                                                                    LogoBrush.SetResourceObject(LogoTexture);
+                                                                    LogoBrush.ImageSize = FVector2D(280.f, 140.f);
+                                                                    LogoBrush.DrawAs = ESlateBrushDrawType::Image;
+                                                                }
+                                                                else
+                                                                {
+                                                                    LogoBrush = *FCoreStyle::Get().GetBrush("WhiteBrush");
+                                                                    LogoBrush.TintColor = FSlateColor(FLinearColor(0.3f, 0.7f, 1.f, 0.6f));
+                                                                }
+                                                                return &LogoBrush;
+                                                            })
+                                                ]
+                                        ]
+                                        /*
+                                        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 24)
+                                        [
+                                            SNew(SBox)
+                                                .WidthOverride(280.f)
+                                                .HeightOverride(90.f)
+                                                [
+                                                    SNew(SImage)
+                                                        .Image_Lambda([]() -> const FSlateBrush*
+                                                            {
+                                                                static FSlateBrush LogoBrush;
+                                                                static bool bInitialized = false;
+
+                                                                if (!bInitialized)
+                                                                {
+                                                                    if (UTexture2D* LogoTexture = LoadObject<UTexture2D>(nullptr, TEXT("//Game/UI/Menu/Art/T_UI_MapTile_NoIcon.T_UI_MapTile_NoIcon")))
+                                                                    {
+                                                                        LogoBrush.SetResourceObject(LogoTexture);
+                                                                        LogoBrush.ImageSize = FVector2D(280.f, 90.f);
+                                                                        LogoBrush.DrawAs = ESlateBrushDrawType::Image;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        // Fallback falls Texture nicht gefunden
+                                                                        LogoBrush = *FCoreStyle::Get().GetBrush("WhiteBrush");
+                                                                        LogoBrush.TintColor = FSlateColor(FLinearColor(0.3f, 0.7f, 1.f, 0.6f));
+                                                                    }
+                                                                    bInitialized = true;
+                                                                }
+                                                                return &LogoBrush;
+                                                            })
+                                                ]
+                                        ]*/
+
+                                        /* + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 24)
+                                        [
+                                            SNew(SBox)
+                                                .WidthOverride(280.f)
+                                                .HeightOverride(90.f)
+                                                [
+                                                    SNew(SImage)
+                                                        .Image(FSOFMenuStyle::Get().GetBrush("SOF.Logo"))
+                                                ]
+                                        ]*/
+
+                                        /* + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 24)
+                                        [
                                             SNew(SBox).WidthOverride(280.f).HeightOverride(90.f)
                                                 [
                                                     SNew(SImage)
                                                         .Image(FCoreStyle::Get().GetBrush("WhiteBrush"))
                                                         .ColorAndOpacity(FLinearColor(0.3f, 0.7f, 1.f, 0.6f))
                                                 ]
-                                        ]
+                                        ]*/
 
                                     + SVerticalBox::Slot().AutoHeight().Padding(0, 4)
                                         [MakeMenuButton(FText::FromString("PLAY"), InArgs._OnPlayClicked)]
@@ -164,7 +236,7 @@ void SSOFMainMenuWidget::Tick(const FGeometry& AllottedGeometry, const double In
     }
 }
 
-
+/*
 TSharedRef<SWidget> SSOFMainMenuWidget::MakeMenuButton(const FText& Label, FSimpleDelegate Callback)
 {
     FButtonGlow NewGlow;
@@ -211,9 +283,9 @@ TSharedRef<SWidget> SSOFMainMenuWidget::MakeMenuButton(const FText& Label, FSimp
     ButtonGlows.Add(NewGlow);
 
     return Button;
-}
+}*/
 
-/*
+
 TSharedRef<SWidget> SSOFMainMenuWidget::MakeMenuButton(const FText& Label, FSimpleDelegate Callback)
 {
     FButtonGlow NewGlow;
@@ -221,7 +293,7 @@ TSharedRef<SWidget> SSOFMainMenuWidget::MakeMenuButton(const FText& Label, FSimp
 
     TSharedRef<SWidget> Button = SAssignNew(GlowBorder, SBorder)
         .Padding(5.f)
-        .BorderImage(&FSOFMenuStyle::Get().GetWidgetStyle<FSlateBrush>("SOF.MenuButton.Glow"))
+        .BorderImage(FSOFMenuStyle::Get().GetBrush("SOF.MenuButton.Glow"))
         .BorderBackgroundColor(FLinearColor(0.25f, 0.7f, 1.0f, 0.0f))
         [
             SNew(SButton)
@@ -260,5 +332,5 @@ TSharedRef<SWidget> SSOFMainMenuWidget::MakeMenuButton(const FText& Label, FSimp
     ButtonGlows.Add(NewGlow);
 
     return Button;
-}*/
+}
 

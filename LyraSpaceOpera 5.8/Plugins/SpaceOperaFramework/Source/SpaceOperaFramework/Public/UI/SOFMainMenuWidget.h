@@ -6,6 +6,7 @@ class SSOFMainMenuWidget : public SCompoundWidget
 {
 public:
     SLATE_BEGIN_ARGS(SSOFMainMenuWidget) {}
+        SLATE_ARGUMENT(UTexture2D*, LogoTexture)
         SLATE_EVENT(FSimpleDelegate, OnPlayClicked)
         SLATE_EVENT(FSimpleDelegate, OnOptionsClicked)
         SLATE_EVENT(FSimpleDelegate, OnModManagerClicked)
@@ -17,6 +18,8 @@ public:
 
 private:
     TSharedRef<SWidget> MakeMenuButton(const FText& Label, FSimpleDelegate Callback);
+
+    UTexture2D* LogoTexture = nullptr;
 
     // Für die Glow-Animation
     struct FButtonGlow

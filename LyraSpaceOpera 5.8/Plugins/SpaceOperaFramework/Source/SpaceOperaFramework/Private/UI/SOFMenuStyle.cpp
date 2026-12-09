@@ -13,9 +13,10 @@ void FSOFMenuStyle::Initialize()
         StyleInstance = MakeShareable(new FSlateStyleSet(GetStyleSetName()));
 
         // Abgerundeter Glow-Brush
-        //StyleInstance->Set("SOF.MenuButton.Glow", FSlateRoundedBoxBrush(
-        //    FLinearColor(0.25f, 0.7f, 1.0f, 1.0f), 14.f)
-        //);
+        StyleInstance->Set("SOF.MenuButton.Glow", new FSlateRoundedBoxBrush(
+            FLinearColor(0.25f, 0.7f, 1.0f, 1.0f),
+            14.f
+        ));
 
         StyleInstance->Set("SOF.MenuButton", FButtonStyle()
             .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.12f, 0.28f, 0.48f, 0.65f), 10.f))
@@ -31,6 +32,26 @@ void FSOFMenuStyle::Initialize()
             .SetShadowOffset(FVector2D(0.f, 1.f))
             .SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.5f))
         );
+
+        /*// Logo laden und registrieren
+        if (UTexture2D* LogoTexture = LoadObject<UTexture2D>(nullptr, TEXT("//Game/UI/Menu/Art/T_UI_MapTile_NoIcon.T_UI_MapTile_NoIcon"))) //Game/UI/Menu/T_SOF_Logo.T_SOF_Logo"
+        {
+            UE_LOG(LogTemp, Log, TEXT("SOFLogo loaded successfully"));
+
+            FSlateBrush* LogoBrush = new FSlateBrush();
+            LogoBrush->SetResourceObject(LogoTexture);
+            LogoBrush->ImageSize = FVector2D(280.f, 90.f);
+            LogoBrush->DrawAs = ESlateBrushDrawType::Image;
+
+            StyleInstance->Set("SOF.Logo", LogoBrush);
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning, TEXT("SOFLogo NOT found at path"));
+
+            // Fallback
+            StyleInstance->Set("SOF.Logo", new FSlateColorBrush(FLinearColor(0.3f, 0.7f, 1.f, 0.6f)));
+        }*/
 
         FSlateStyleRegistry::RegisterSlateStyle(*StyleInstance);
     }
