@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "SOFModManager.h"
@@ -18,9 +18,16 @@
 #include "Engine/StreamableManager.h"
 
 #include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
 
+//#include "Inventory/LyraInventoryManagerComponent.h"
+//#include "Inventory/LyraInventoryItemDefinition.h"
+//#include "Equipment/LyraQuickBarComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 
-// Standardverzeichnisse f�r das Scannen von Assets
+// Standardverzeichnisse für das Scannen von Assets
 //static const TArray<FString> ScanDirectories = {
 //	TEXT("/Game"),
 //	TEXT("/Game/Data/Planets")
@@ -72,6 +79,48 @@ void USOFModManager::Deinitialize()
 
 void USOFModManager::ScanForMods()
 {
+	// Ohne Pak in PIE testen
+	FoundMods.Empty();
+
+	const FString ModsPath = FPaths::ProjectDir() / ModsDirectory;
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Scanning mods in: %s"), *ModsPath);
+
+	IFileManager& FileManager = IFileManager::Get();
+	TArray<FString> ModFolders;
+	FileManager.FindFiles(ModFolders, *(ModsPath / TEXT("*")), false, true);
+
+	for (const FString& FolderName : ModFolders)
+	{
+		const FString FullModPath = ModsPath / FolderName;
+		FSOFModInfo ModInfo;
+
+		if (!LoadModManifest(FullModPath, ModInfo))
+		{
+			continue;
+		}
+
+		// Optional: .pak merken, aber nicht verlangen
+		TArray<FString> PakFiles;
+		FileManager.FindFiles(PakFiles, *(FullModPath / TEXT("*.pak")), true, false);
+		if (PakFiles.Num() > 0)
+		{
+			ModInfo.PakPath = FullModPath / PakFiles[0];
+		}
+
+		ModInfo.MountPoint = USOFModMountHelper::GenerateMountPointForMod(ModInfo.ModId);
+		FoundMods.Add(ModInfo.ModId, ModInfo);
+
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Found mod '%s' (%s) pak=%s"),
+			*ModInfo.DisplayName,
+			*ModInfo.ModId,
+			ModInfo.PakPath.IsEmpty() ? TEXT("none") : *ModInfo.PakPath);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Scan complete. Found %d mods"), FoundMods.Num());
+
+
+	/* 
+	// Pak version
 	FoundMods.Empty();
 
 	const FString ModsPath = FPaths::ProjectDir() / ModsDirectory;
@@ -101,6 +150,7 @@ void USOFModManager::ScanForMods()
 			}
 		}
 	}
+	*/
 }
 
 bool USOFModManager::LoadModManifest(const FString& ModDirectory, FSOFModInfo& OutInfo)
@@ -197,6 +247,30 @@ TArray<FSOFModInfo> USOFModManager::GetFoundMods() const
 
 bool USOFModManager::MountMod(FSOFModInfo& ModInfo)
 {
+	// ohne Pak in PIE testen
+	if (ModInfo.bIsMounted)
+	{
+		return true;
+	}
+
+	// Dev ohne Pak
+	if (ModInfo.PakPath.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Dev mode – enable without pak (%s)"), *ModInfo.ModId);
+		ModInfo.bIsMounted = true;
+		return true;
+	}
+
+	// Später: echter Pak-Mount (im Editor bei dir i.d.R. eh deaktiviert)
+	const bool bSuccess = USOFModMountHelper::MountPak(ModInfo.PakPath, ModInfo.MountPoint);
+	if (bSuccess)
+	{
+		ModInfo.bIsMounted = true;
+	}
+	return bSuccess;
+	
+	/*
+	// Pak version
 	if (ModInfo.bIsMounted)
 	{
 		return true;
@@ -205,12 +279,13 @@ bool USOFModManager::MountMod(FSOFModInfo& ModInfo)
 	const bool bSuccess = USOFModMountHelper::MountPak(ModInfo.PakPath, ModInfo.MountPoint);
 	if (bSuccess)
 	{
-		// Hier sp�ter noch den echten Content-Pfad registrieren
+		// Hier später noch den echten Content-Pfad registrieren
 		// USOFModMountHelper::RegisterMountPoint(ModInfo.MountPoint, ContentPath);
 		ModInfo.bIsMounted = true;
 	}
 
 	return bSuccess;
+	*/
 }
 
 bool USOFModManager::UnmountMod(FSOFModInfo& ModInfo)
@@ -232,7 +307,7 @@ bool USOFModManager::UnmountMod(FSOFModInfo& ModInfo)
 // In RegisterModContent:
 void USOFModManager::RegisterModContent(const FSOFModInfo& ModInfo)
 {
-	// Sp�ter: Hier die Data Assets des Mods laden und registrieren.
+	// Später: Hier die Data Assets des Mods laden und registrieren.
 	// Beispiel (sobald Asset Loading steht):
 	// for (USOFWeaponDefinition* Weapon : LoadedWeapons)
 	// {
@@ -262,6 +337,37 @@ void USOFModManager::UnregisterModContent(const FSOFModInfo& ModInfo)
 // -------------------------------------------------
 void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 {
+	// ohne Pak in PIE testen
+	if (!ContentRegistry)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: ContentRegistry is null"));
+		return;
+	}
+
+	// Dev: alles unter /Game scannen (später enger machen, z.B. /Game/SOF/)
+	const FString SearchRoot = TEXT("/Game");
+
+	TArray<USOFWeaponDefinition*> Weapons =
+		LoadAssetsOfType<USOFWeaponDefinition>(SearchRoot, FName("SOFWeapon"));
+
+	for (USOFWeaponDefinition* Weapon : Weapons)
+	{
+		ContentRegistry->RegisterWeapon(ModInfo.ModId, Weapon);
+	}
+
+	TArray<USOFPlanetDefinition*> Planets =
+		LoadAssetsOfType<USOFPlanetDefinition>(SearchRoot, FName("SOFPlanet"));
+
+	for (USOFPlanetDefinition* Planet : Planets)
+	{
+		ContentRegistry->RegisterPlanet(ModInfo.ModId, Planet);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Dev load from %s ? %d weapons, %d planets (mod %s)"),
+		*SearchRoot, Weapons.Num(), Planets.Num(), *ModInfo.ModId);
+
+	/*
+	// Pak version
 	// Waffen laden
 	TArray<USOFWeaponDefinition*> Weapons = LoadAssetsOfType<USOFWeaponDefinition>(
 		ModInfo.MountPoint,
@@ -286,6 +392,7 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 
 	UE_LOG(LogTemp, Log, TEXT("SOF: Loaded %d weapons and %d planets from mod %s"),
 		Weapons.Num(), Planets.Num(), *ModInfo.ModId);
+	*/
 }
 
 // -------------------------------------------------
@@ -323,7 +430,7 @@ TArray<T*> USOFModManager::LoadAssetsOfType(const FString& MountPoint, FName Ass
 		}
 		else
 		{
-			// Fallback �ber Soft Object Path
+			// Fallback über Soft Object Path
 			FSoftObjectPath SoftPath = AssetData.ToSoftObjectPath();
 			UObject* Obj = SoftPath.TryLoad();
 			if (T* Typed = Cast<T>(Obj))
@@ -370,6 +477,129 @@ TArray<T*> USOFModManager::LoadAssetsOfType(const FString& MountPoint, FName Ass
 //
 //	return Result;
 //}
+
+void USOFModManager::TravelToPlanetById(FName PlanetId)
+{
+	if (!ContentRegistry)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: ContentRegistry is null"));
+		return;
+	}
+
+	USOFPlanetDefinition* Planet = ContentRegistry->FindPlanet(PlanetId);
+	if (!Planet)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Planet '%s' not found. Enable the mod first."),
+			*PlanetId.ToString());
+		return;
+	}
+
+	if (Planet->Level.IsNull())
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Planet '%s' has no Level assigned"),
+			*PlanetId.ToString());
+		return;
+	}
+
+	const FSoftObjectPath LevelPath = Planet->Level.ToSoftObjectPath();
+	const FString LevelName = LevelPath.GetAssetName(); // kurzer Name, oft reicht das
+	const FString LongName = LevelPath.GetLongPackageName();
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Travel to planet '%s' → %s"),
+		*PlanetId.ToString(), *LongName);
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		// Fallback über GameInstance
+		if (UGameInstance* GI = GetGameInstance())
+		{
+			World = GI->GetWorld();
+		}
+	}
+
+	if (!World)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: No World for travel"));
+		return;
+	}
+
+	// OpenLevel mit Package-Pfad ohne Prefix-Probleme
+	UGameplayStatics::OpenLevel(World, FName(*LongName));
+	// UGameplayStatics::OpenLevel(World, FName(*LevelName));
+}
+
+/*
+bool USOFModManager::GiveWeaponToPlayer(FName WeaponId)
+{
+	if (!ContentRegistry)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: ContentRegistry null"));
+		return false;
+	}
+
+	USOFWeaponDefinition* WeaponDef = ContentRegistry->FindWeapon(WeaponId);
+	if (!WeaponDef)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Weapon '%s' not found"), *WeaponId.ToString());
+		return false;
+	}
+
+	if (WeaponDef->LyraInventoryItemDefinition.IsNull())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Weapon '%s' has no LyraInventoryItemDefinition assigned"), *WeaponId.ToString());
+		return false;
+	}
+
+	UClass* ItemClass = WeaponDef->LyraInventoryItemDefinition.LoadSynchronous();
+	if (!ItemClass || !ItemClass->IsChildOf(ULyraInventoryItemDefinition::StaticClass()))
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Failed to load valid LyraInventoryItemDefinition for '%s'"), *WeaponId.ToString());
+		return false;
+	}
+
+	UGameInstance* GI = GetGameInstance();
+	if (!GI)
+	{
+		return false;
+	}
+
+	APlayerController* PC = GI->GetFirstLocalPlayerController();
+	if (!PC)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: No local PlayerController"));
+		return false;
+	}
+
+	ULyraInventoryManagerComponent* Inventory = PC->FindComponentByClass<ULyraInventoryManagerComponent>();
+	if (!Inventory)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: No InventoryManager on PlayerController"));
+		return false;
+	}
+
+	ULyraInventoryItemInstance* ItemInstance = Inventory->AddItemDefinition(ItemClass, 1);
+	if (!ItemInstance)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: AddItemDefinition failed for '%s'"), *WeaponId.ToString());
+		return false;
+	}
+
+	// Optional: in QuickBar legen und equippen
+	ULyraQuickBarComponent* QuickBar = PC->FindComponentByClass<ULyraQuickBarComponent>();
+	if (QuickBar)
+	{
+		const int32 FreeSlot = QuickBar->GetNextFreeItemSlot();
+		if (FreeSlot != INDEX_NONE)
+		{
+			QuickBar->AddItemToSlot(FreeSlot, ItemInstance);
+			QuickBar->SetActiveSlotIndex(FreeSlot);
+		}
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Gave weapon '%s' to player"), *WeaponId.ToString());
+	return true;
+}*/
 
 // debug / Test: Konsolenbefehle registrieren
 void USOFModManager::RegisterConsoleCommands()
@@ -450,6 +680,36 @@ void USOFModManager::RegisterConsoleCommands()
 			}),
 		ECVF_Default
 	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.TravelPlanet"),
+		TEXT("Travel to a registered planet by id"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([this](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Usage: SOF.TravelPlanet <PlanetId>"));
+					return;
+				}
+				TravelToPlanetById(FName(*Args[0]));
+			}),
+		ECVF_Default
+	));
+
+	/*ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.GiveWeapon"),
+		TEXT("Give a registered SOF weapon to the local player"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([this](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Usage: SOF.GiveWeapon <WeaponId>"));
+					return;
+				}
+				GiveWeaponToPlayer(FName(*Args[0]));
+			}),
+		ECVF_Default
+	));*/
 }
 
 void USOFModManager::UnregisterConsoleCommands()

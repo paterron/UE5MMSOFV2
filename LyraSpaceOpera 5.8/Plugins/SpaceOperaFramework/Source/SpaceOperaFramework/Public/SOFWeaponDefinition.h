@@ -47,6 +47,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tags")
 	TArray<FName> Tags;
 
+	/** Optional: Lyra Inventory Item Definition, die beim Geben verwendet wird */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lyra")
+	TSoftClassPtr<UObject> LyraInventoryItemDefinition;
+
 	// Für Primary Data Asset System
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override
 	{

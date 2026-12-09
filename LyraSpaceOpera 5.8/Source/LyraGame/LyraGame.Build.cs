@@ -113,5 +113,8 @@ public class LyraGame : ModuleRules
 
 		SetupGameplayDebuggerSupport(Target);
 		SetupIrisSupport(Target);
-	}
+
+		// SOF
+        PublicDependencyModuleNames.Add("SpaceOperaFramework");
+    }
 }

@@ -50,6 +50,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Mods")
 	USOFContentRegistry* GetContentRegistry() const { return ContentRegistry; }
 
+	// Data Definitions
+	UFUNCTION(BlueprintCallable, Category = "SOF|Level")
+	void TravelToPlanetById(FName PlanetId);
+
+	//UFUNCTION(BlueprintCallable, Category = "SOF|Weapons")
+	//bool GiveWeaponToPlayer(FName WeaponId);
+
 protected:
 	bool LoadModManifest(const FString& ModDirectory, FSOFModInfo& OutInfo);
 	bool MountMod(FSOFModInfo& ModInfo);
