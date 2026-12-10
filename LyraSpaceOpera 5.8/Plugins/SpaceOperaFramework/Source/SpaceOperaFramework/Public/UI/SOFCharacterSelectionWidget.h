@@ -23,6 +23,9 @@ public:
     int32 GetSelectedIndex() const { return SelectedIndex; }
     FName GetSelectedCharacterId() const;
 
+    FSimpleDelegate OnBackDelegate;
+    FSimpleDelegate OnContinueDelegate;
+
 private:
     TArray<FSOFCharacterEntry> Characters;
     int32 SelectedIndex = 0;
@@ -39,6 +42,6 @@ private:
     FReply OnBackClicked();
     FReply OnContinueClicked();
 
-    FSimpleDelegate OnBackDelegate;
-    FSimpleDelegate OnContinueDelegate;
+    //FSimpleDelegate OnBackDelegate;
+    //FSimpleDelegate OnContinueDelegate;
 };

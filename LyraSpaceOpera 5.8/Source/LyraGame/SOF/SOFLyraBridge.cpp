@@ -5,6 +5,8 @@
 #include "SOFModManager.h"
 #include "SOFContentRegistry.h"
 #include "DATA/SOFWeaponDefinition.h"
+#include "SOFCharacterSelectionSubsystem.h"
+#include "DATA/SOFCharacterDefinition.h"
 
 #include "Inventory/LyraInventoryManagerComponent.h"
 #include "Inventory/LyraInventoryItemDefinition.h"
@@ -12,14 +14,49 @@
 #include "Equipment/LyraQuickBarComponent.h"
 
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/Pawn.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Engine.h"
+#include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "TimerManager.h"
+
+#include "AbilitySystem/LyraAbilitySet.h"
+#include "Input/LyraInputConfig.h"
+#include "Camera/LyraCameraMode.h"
+#include "AbilitySystem/LyraAbilityTagRelationshipMapping.h"
+#include "Character/LyraPawnExtensionComponent.h"
+#include "Cosmetics/LyraPawnComponent_CharacterParts.h"   // oder der korrekte Header für Character Parts
+#include "GameFramework/PlayerState.h"
+
+#include "AbilitySystem/LyraAbilitySet.h"
+#include "Cosmetics/LyraCharacterPartTypes.h"
+#include "Cosmetics/LyraPawnComponent_CharacterParts.h"
+#include "AbilitySystemComponent.h"
+
+#include "AbilitySystem/LyraAbilitySystemComponent.h"
+#include "AbilitySystem/LyraAbilitySet.h"
+#include "Cosmetics/LyraCharacterPartTypes.h"
+#include "Cosmetics/LyraPawnComponent_CharacterParts.h"
+
+#include "Player/LyraPlayerState.h"
+#include "Character/LyraPawnData.h"
+#include "GameFramework/PlayerController.h"
 
 void USOFLyraBridge::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	RegisterConsoleCommands();
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
+		{
+			Selection->OnCharacterSelected.AddDynamic(this, &USOFLyraBridge::OnCharacterSelected);
+		}
+	}
+
 	UE_LOG(LogTemp, Warning, TEXT("SOF: LyraBridge initialized"));
 }
 
@@ -110,6 +147,147 @@ bool USOFLyraBridge::GiveWeaponToLocalPlayer(FName WeaponId)
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: Gave weapon '%s' to local player"), *WeaponId.ToString());
 	return true;
+}
+
+void USOFLyraBridge::OnCharacterSelected(USOFCharacterDefinition* SelectedCharacter)
+{
+	if (!SelectedCharacter) return;
+
+	UGameInstance* GI = GetGameInstance();
+	if (!GI) return;
+
+	// 1. Ersten Planet laden
+	FName PlanetToLoad = NAME_None;
+
+	if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+	{
+		if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+		{
+			TArray<USOFPlanetDefinition*> Planets = Registry->GetAllPlanets();
+			if (Planets.Num() > 0 && Planets[0])
+			{
+				PlanetToLoad = Planets[0]->PlanetId;
+			}
+		}
+	}
+
+	if (!PlanetToLoad.IsNone())
+	{
+		if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+		{
+			ModManager->TravelToPlanetById(PlanetToLoad);
+			UE_LOG(LogTemp, Warning, TEXT("SOF: Traveling to %s"), *PlanetToLoad.ToString());
+		}
+	}
+
+	// 2. Charakter nach kurzer Verzögerung anwenden
+	FTimerHandle TimerHandle;
+	GI->GetTimerManager().SetTimer(TimerHandle, [this]()
+		{
+			ApplySelectedCharacterToPlayer();
+		}, 1.5f, false);
+}
+
+void USOFLyraBridge::ApplySelectedCharacterToPlayer()
+{
+	UGameInstance* GI = GetGameInstance();
+	if (!GI) return;
+
+	USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>();
+	if (!Selection || !Selection->GetSelectedCharacter())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: No character selected"));
+		return;
+	}
+
+	USOFCharacterDefinition* CharacterDef = Selection->GetSelectedCharacter();
+	if (CharacterDef->LyraPawnData.IsNull())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: No LyraPawnData set on character"));
+		return;
+	}
+
+	ULyraPawnData* PawnData = Cast<ULyraPawnData>(CharacterDef->LyraPawnData.LoadSynchronous());
+	if (!PawnData)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Failed to load LyraPawnData"));
+		return;
+	}
+
+	APlayerController* PC = GI->GetFirstLocalPlayerController();
+	if (!PC) return;
+
+	ALyraPlayerState* LyraPS = PC->GetPlayerState<ALyraPlayerState>();
+	if (!LyraPS)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: No LyraPlayerState"));
+		return;
+	}
+
+	// PawnData setzen
+	LyraPS->SetPawnData(PawnData);
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Set PawnData to %s"), *PawnData->GetName());
+
+	// Player neu starten ? Lyra spawnt den Pawn korrekt
+	PC->ServerRestartPlayer();
+
+	/*
+	UGameInstance* GI = GetGameInstance();
+	if (!GI) return;
+
+	USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>();
+	if (!Selection || !Selection->GetSelectedCharacter())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: No character selected"));
+		return;
+	}
+
+	USOFCharacterDefinition* Character = Selection->GetSelectedCharacter();
+	if (Character->CharacterClass.IsNull())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Selected character has no CharacterClass"));
+		return;
+	}
+
+	UClass* PawnClass = Character->CharacterClass.LoadSynchronous();
+	if (!PawnClass || !PawnClass->IsChildOf(APawn::StaticClass()))
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Invalid CharacterClass for '%s'"), *Character->CharacterId.ToString());
+		return;
+	}
+
+	APlayerController* PC = GI->GetFirstLocalPlayerController();
+	if (!PC) return;
+
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	// Default Pawn Class setzen (wirkt beim nächsten Restart)
+	if (AGameModeBase* GameMode = World->GetAuthGameMode())
+	{
+		GameMode->DefaultPawnClass = PawnClass;
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Set DefaultPawnClass to %s"), *PawnClass->GetName());
+	}
+
+	// Bestehenden Pawn zerstören und neu spawnen
+	if (APawn* CurrentPawn = PC->GetPawn())
+	{
+		CurrentPawn->Destroy();
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	APawn* NewPawn = World->SpawnActor<APawn>(PawnClass, PC->GetSpawnLocation(), PC->GetControlRotation(), SpawnParams);
+	if (NewPawn)
+	{
+		PC->Possess(NewPawn);
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Spawned and possessed character '%s'"), *Character->CharacterId.ToString());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Failed to spawn character '%s'"), *Character->CharacterId.ToString());
+	}*/
 }
 
 void USOFLyraBridge::RegisterConsoleCommands()

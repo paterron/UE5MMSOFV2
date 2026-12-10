@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "SOFCharacterSelectionSubsystem.h"
 #include "SOFLyraBridge.generated.h"
 
 class USOFWeaponDefinition;
@@ -25,9 +26,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "SOF|Lyra")
 	bool GiveWeaponToLocalPlayer(FName WeaponId);
 
+	/** Apply the currently selected SOF character to the local player. */
+	UFUNCTION(BlueprintCallable, Category = "SOF|Character")
+	void ApplySelectedCharacterToPlayer();
+
 protected:
 	void RegisterConsoleCommands();
 	void UnregisterConsoleCommands();
+
+	UFUNCTION()
+	void OnCharacterSelected(USOFCharacterDefinition* SelectedCharacter);
 
 private:
 	TArray<IConsoleObject*> ConsoleCommands;
