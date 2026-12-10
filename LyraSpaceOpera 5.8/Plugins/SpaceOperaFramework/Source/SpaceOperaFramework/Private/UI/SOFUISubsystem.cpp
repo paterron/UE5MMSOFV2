@@ -81,6 +81,7 @@ void USOFUISubsystem::ShowMainMenu()
     }
 }
 
+// === Mod Manager Menu ===
 void USOFUISubsystem::ShowModManagerMenu()
 {
     TArray<FSOFModEntry> DummyMods;
@@ -100,30 +101,6 @@ void USOFUISubsystem::ShowModManagerMenu()
         HideMainMenu();
         GEngine->GameViewport->AddViewportWidgetContent(ModManagerWidget.ToSharedRef(), 200);
     }
-
- 
- /*  TArray<FSOFModEntry> DummyMods;
-    DummyMods.Add({ TEXT("ExampleMod.pak"), TEXT("C:/Mods/ExampleMod.pak"), true });
-    DummyMods.Add({ TEXT("AnotherMod.pak"), TEXT("C:/Mods/AnotherMod.pak"), false });
-
-    TSharedRef<SSOFModManagerWidget> ModWidget = SNew(SSOFModManagerWidget)
-        .InitialMods(DummyMods)
-        .OnClose(FSimpleDelegate::CreateLambda([this, ModWidget]()
-            {
-                // Mod Manager schließen und Main Menu wieder zeigen
-                if (GEngine && GEngine->GameViewport)
-                {
-                    // Hier den ModWidget entfernen
-                    GEngine->GameViewport->RemoveViewportWidgetContent(ModWidget);
-                }
-                ShowMainMenu();
-            }));
-
-    if (GEngine && GEngine->GameViewport)
-    {
-        HideMainMenu();
-        GEngine->GameViewport->AddViewportWidgetContent(ModWidget, 200);
-    }*/
 }
 
 void USOFUISubsystem::CloseModManager()
@@ -203,152 +180,8 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
             }
 
             // Profession Selection öffnen
-            ShowProfessionSelectionMenu();
-
-            /*
-            // Kein direkter Aufruf von LyraBridge mehr !!!
-            if (!SelectionWidget.IsValid()) return;
-
-            const FName SelectedId = SelectionWidget->GetSelectedCharacterId();
-            if (SelectedId.IsNone()) return;
-
-            if (UGameInstance* GI = GetGameInstance())
-            {
-                if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
-                {
-                    Selection->SelectCharacter(SelectedId);
-                    UE_LOG(LogTemp, Warning, TEXT("SOF: Character confirmed -> %s"), *SelectedId.ToString());
-                }
-            }
-
-            // Widget schließen
-            if (GEngine && GEngine->GameViewport)
-            {
-                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-            }*/
-
-
-            /*if (!SelectionWidget.IsValid()) return;
-
-            const FName SelectedId = SelectionWidget->GetSelectedCharacterId();
-            if (SelectedId.IsNone()) return;
-
-            UGameInstance* GI = GetGameInstance();
-            if (!GI) return;
-
-            // 1. Auswahl speichern
-            if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
-            {
-                Selection->SelectCharacter(SelectedId);
-                UE_LOG(LogTemp, Warning, TEXT("SOF: Character confirmed -> %s"), *SelectedId.ToString());
-            }
-
-            // 2. Widget schließen
-            if (GEngine && GEngine->GameViewport)
-            {
-                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-            }
-
-            // 3. Ersten verfügbaren Planet laden
-            FName PlanetToLoad = NAME_None;
-
-            if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
-            {
-                if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
-                {
-                    TArray<USOFPlanetDefinition*> Planets = Registry->GetAllPlanets();
-                    if (Planets.Num() > 0 && Planets[0])
-                    {
-                        PlanetToLoad = Planets[0]->PlanetId;
-                    }
-                }
-            }
-
-            if (!PlanetToLoad.IsNone())
-            {
-                if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
-                {
-                    ModManager->TravelToPlanetById(PlanetToLoad);
-                    UE_LOG(LogTemp, Warning, TEXT("SOF: Traveling to planet %s"), *PlanetToLoad.ToString());
-                }
-            }
-            else
-            {
-                UE_LOG(LogTemp, Warning, TEXT("SOF: No planet found to travel to"));
-            }*/
-
-            // 4. Charakter nach kurzer Verzögerung anwenden
-            // (damit das Level Zeit hat zu laden)
-            /*if (USOFLyraBridge* Bridge = GI->GetSubsystem<USOFLyraBridge>())
-            {
-                FTimerHandle TimerHandle;
-                GI->GetTimerManager().SetTimer(TimerHandle, [Bridge]()
-                    {
-                        Bridge->ApplySelectedCharacterToPlayer();
-                    }, 1.5f, false);
-            }*/
-
-            /*if (!SelectionWidget.IsValid()) return;
-
-            const FName SelectedId = SelectionWidget->GetSelectedCharacterId();
-            if (SelectedId.IsNone()) return;
-
-            if (UGameInstance* GI = GetGameInstance())
-            {
-                if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
-                {
-                    Selection->SelectCharacter(SelectedId);
-                    UE_LOG(LogTemp, Warning, TEXT("SOF: Character confirmed: %s"), *SelectedId.ToString());
-                }
-            }
-
-            // Widget schließen
-            if (GEngine && GEngine->GameViewport)
-            {
-                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-            }*/
-
-            // Hier Level laden / ApplyCharacter
+            ShowProfessionSelectionMenu();    
         });
-
-    /*
-    TSharedPtr<SSOFCharacterSelectionWidget> SelectionWidget;
-    SelectionWidget = SNew(SSOFCharacterSelectionWidget)
-        .Characters(Chars)
-        .OnBack(FSimpleDelegate::CreateLambda([this]()
-            {
-                if (GEngine && GEngine->GameViewport)
-                {
-                    // Widget wird unten entfernt
-                    //GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-                }
-                ShowMainMenu();
-            }))
-        .OnContinue(FSimpleDelegate::CreateLambda([this, SelectionWidget]()
-            {
-                if (!SelectionWidget.IsValid()) return;
-
-                const FName SelectedId = SelectionWidget->GetSelectedCharacterId();
-                if (SelectedId.IsNone()) return;
-
-                if (UGameInstance* GI = GetGameInstance())
-                {
-                    if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
-                    {
-                        Selection->SelectCharacter(SelectedId);
-                        UE_LOG(LogTemp, Warning, TEXT("SOF: Character confirmed: %s"), *SelectedId.ToString());
-                    }
-                }
-
-                // Widget schließen
-                if (GEngine && GEngine->GameViewport)
-                {
-                    GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-                }
-
-                // Hier Spiel starten / Level laden / ApplyCharacter aufrufen
-                // z.B. SOF.ApplyCharacter oder Travel
-            }));*/
 
     if (GEngine && GEngine->GameViewport)
     {
@@ -425,7 +258,7 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
     }
 }
 
-
+// === Hide Main Menu ===
 void USOFUISubsystem::HideMainMenu()
 {
     if (MainMenuWidget.IsValid() && GEngine && GEngine->GameViewport)
