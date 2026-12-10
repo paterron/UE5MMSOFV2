@@ -1,8 +1,12 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "SOFContentRegistry.h"
+#include "DATA/SOFWeaponDefinition.h"
+#include "DATA/SOFPlanetDefinition.h"
+#include "DATA/SOFItemDefinition.h"
+#include "DATA/SOFFactionDefinition.h"
 
+// === Weapons ===
 void USOFContentRegistry::RegisterWeapon(const FString& ModId, USOFWeaponDefinition* WeaponDef)
 {
 	if (!WeaponDef || WeaponDef->WeaponId.IsNone())
@@ -51,6 +55,7 @@ USOFWeaponDefinition* USOFContentRegistry::FindWeapon(FName WeaponId) const
 	return nullptr;
 }
 
+// === Planets ===
 void USOFContentRegistry::RegisterPlanet(const FString& ModId, USOFPlanetDefinition* PlanetDef)
 {
 	if (!PlanetDef || PlanetDef->PlanetId.IsNone())
@@ -101,8 +106,135 @@ USOFPlanetDefinition* USOFContentRegistry::FindPlanet(FName PlanetId) const
 	return nullptr;
 }
 
+// === Items ===
+void USOFContentRegistry::RegisterItem(const FString& ModId, USOFItemDefinition* ItemDef)
+{
+	if (!ItemDef || ItemDef->ItemId.IsNone()) return;
+
+	ItemsByMod.FindOrAdd(ModId).Add(ItemDef);
+	ItemLookup.Add(ItemDef->ItemId, ItemDef);
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered item '%s' from mod %s"), *ItemDef->ItemId.ToString(), *ModId);
+}
+
+void USOFContentRegistry::UnregisterItemsFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFItemDefinition>>* Items = ItemsByMod.Find(ModId))
+	{
+		for (USOFItemDefinition* Item : *Items)
+		{
+			if (Item) ItemLookup.Remove(Item->ItemId);
+		}
+		ItemsByMod.Remove(ModId);
+	}
+}
+
+TArray<USOFItemDefinition*> USOFContentRegistry::GetAllItems() const
+{
+	TArray<USOFItemDefinition*> Result;
+	//ItemLookup.GenerateValueArray(Result);
+	Result.Reserve(ItemLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFItemDefinition>>& Pair : ItemLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
+	return Result;
+}
+
+USOFItemDefinition* USOFContentRegistry::FindItem(FName ItemId) const
+{
+	if (const TObjectPtr<USOFItemDefinition>* Found = ItemLookup.Find(ItemId))
+		return *Found;
+	return nullptr;
+}
+
+// === Factions ===
+void USOFContentRegistry::RegisterFaction(const FString& ModId, USOFFactionDefinition* FactionDef)
+{
+	if (!FactionDef || FactionDef->FactionId.IsNone()) return;
+
+	FactionsByMod.FindOrAdd(ModId).Add(FactionDef);
+	FactionLookup.Add(FactionDef->FactionId, FactionDef);
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered faction '%s' from mod %s"), *FactionDef->FactionId.ToString(), *ModId);
+}
+
+void USOFContentRegistry::UnregisterFactionsFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFFactionDefinition>>* Factions = FactionsByMod.Find(ModId))
+	{
+		for (USOFFactionDefinition* Faction : *Factions)
+		{
+			if (Faction) FactionLookup.Remove(Faction->FactionId);
+		}
+		FactionsByMod.Remove(ModId);
+	}
+}
+
+TArray<USOFFactionDefinition*> USOFContentRegistry::GetAllFactions() const
+{
+	TArray<USOFFactionDefinition*> Result;
+	//FactionLookup.GenerateValueArray(Result);
+	Result.Reserve(FactionLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFFactionDefinition>>& Pair : FactionLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
+	return Result;
+}
+
+USOFFactionDefinition* USOFContentRegistry::FindFaction(FName FactionId) const
+{
+	if (const TObjectPtr<USOFFactionDefinition>* Found = FactionLookup.Find(FactionId))
+		return *Found;
+	return nullptr;
+}
+
+// === Characters ===
+void USOFContentRegistry::RegisterCharacter(const FString& ModId, USOFCharacterDefinition* CharacterDef)
+{
+	if (!CharacterDef || CharacterDef->CharacterId.IsNone()) return;
+
+	CharactersByMod.FindOrAdd(ModId).Add(CharacterDef);
+	CharacterLookup.Add(CharacterDef->CharacterId, CharacterDef);
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered character '%s' from mod %s"), *CharacterDef->CharacterId.ToString(), *ModId);
+}
+
+void USOFContentRegistry::UnregisterCharactersFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFCharacterDefinition>>* Characters = CharactersByMod.Find(ModId))
+	{
+		for (USOFCharacterDefinition* Char : *Characters)
+		{
+			if (Char) CharacterLookup.Remove(Char->CharacterId);
+		}
+		CharactersByMod.Remove(ModId);
+	}
+}
+
+TArray<USOFCharacterDefinition*> USOFContentRegistry::GetAllCharacters() const
+{
+	TArray<USOFCharacterDefinition*> Result;
+	//CharacterLookup.GenerateValueArray(Result);
+	Result.Reserve(CharacterLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFCharacterDefinition>>& Pair : CharacterLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
+	return Result;
+}
+
+USOFCharacterDefinition* USOFContentRegistry::FindCharacter(FName CharacterId) const
+{
+	if (const TObjectPtr<USOFCharacterDefinition>* Found = CharacterLookup.Find(CharacterId))
+		return *Found;
+	return nullptr;
+}
+
+// Unregister all
 void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 {
 	UnregisterWeaponsFromMod(ModId);
 	UnregisterPlanetsFromMod(ModId);
+	UnregisterItemsFromMod(ModId);
+	UnregisterFactionsFromMod(ModId);
+	UnregisterCharactersFromMod(ModId);
 }

@@ -4,7 +4,7 @@
 
 #include "SOFModManager.h"
 #include "SOFContentRegistry.h"
-#include "SOFWeaponDefinition.h"
+#include "DATA/SOFWeaponDefinition.h"
 
 #include "Inventory/LyraInventoryManagerComponent.h"
 #include "Inventory/LyraInventoryItemDefinition.h"

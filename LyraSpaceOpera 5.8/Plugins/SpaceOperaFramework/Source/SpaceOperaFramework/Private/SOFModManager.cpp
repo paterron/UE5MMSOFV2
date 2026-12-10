@@ -4,8 +4,8 @@
 #include "SOFModManager.h"
 #include "SOFModMountHelper.h"
 #include "SOFContentRegistry.h"
-#include "SOFWeaponDefinition.h"
-#include "SOFPlanetDefinition.h"
+#include "DATA/SOFWeaponDefinition.h"
+#include "DATA/SOFPlanetDefinition.h"
 
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
@@ -347,6 +347,7 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 	// Dev: alles unter /Game scannen (später enger machen, z.B. /Game/SOF/)
 	const FString SearchRoot = TEXT("/Game");
 
+	// Weapons
 	TArray<USOFWeaponDefinition*> Weapons =
 		LoadAssetsOfType<USOFWeaponDefinition>(SearchRoot, FName("SOFWeapon"));
 
@@ -355,6 +356,7 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 		ContentRegistry->RegisterWeapon(ModInfo.ModId, Weapon);
 	}
 
+	// Planets
 	TArray<USOFPlanetDefinition*> Planets =
 		LoadAssetsOfType<USOFPlanetDefinition>(SearchRoot, FName("SOFPlanet"));
 
@@ -363,8 +365,35 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 		ContentRegistry->RegisterPlanet(ModInfo.ModId, Planet);
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("SOF: Dev load from %s ? %d weapons, %d planets (mod %s)"),
-		*SearchRoot, Weapons.Num(), Planets.Num(), *ModInfo.ModId);
+	// Items
+	TArray<USOFItemDefinition*> Items =
+		LoadAssetsOfType<USOFItemDefinition>(SearchRoot, FName("SOFItem"));
+	for (USOFItemDefinition* Item : Items)
+	{
+		ContentRegistry->RegisterItem(ModInfo.ModId, Item);
+	}
+
+	// Factions
+	TArray<USOFFactionDefinition*> Factions =
+		LoadAssetsOfType<USOFFactionDefinition>(SearchRoot, FName("SOFFaction"));
+	for (USOFFactionDefinition* Faction : Factions)
+	{
+		ContentRegistry->RegisterFaction(ModInfo.ModId, Faction);
+	}
+
+	// Characters
+	TArray<USOFCharacterDefinition*> Characters =
+		LoadAssetsOfType<USOFCharacterDefinition>(SearchRoot, FName("SOFCharacter"));
+	for (USOFCharacterDefinition* Character : Characters)
+	{
+		ContentRegistry->RegisterCharacter(ModInfo.ModId, Character);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters from mod %s"),
+		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), *ModInfo.ModId);
+
+	//UE_LOG(LogTemp, Warning, TEXT("SOF: Dev load from %s ? %d weapons, %d planets (mod %s)"),
+	//	*SearchRoot, Weapons.Num(), Planets.Num(), *ModInfo.ModId);
 
 	/*
 	// Pak version
@@ -630,6 +659,7 @@ void USOFModManager::RegisterConsoleCommands()
 		ECVF_Default
 	));
 
+	// Lists
 	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
 		TEXT("SOF.ListMods"),
 		TEXT("List found mods"),
@@ -681,6 +711,61 @@ void USOFModManager::RegisterConsoleCommands()
 		ECVF_Default
 	));
 
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListItems"),
+		TEXT("List registered items"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (!ContentRegistry) return;
+				for (USOFItemDefinition* Item : ContentRegistry->GetAllItems())
+				{
+					if (Item)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("Item: %s (%s)"),
+							*Item->ItemId.ToString(), *Item->DisplayName.ToString());
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListFactions"),
+		TEXT("List registered factions"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (!ContentRegistry) return;
+				for (USOFFactionDefinition* Faction : ContentRegistry->GetAllFactions())
+				{
+					if (Faction)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("Faction: %s (%s) Sympathy=%.1f"),
+							*Faction->FactionId.ToString(), *Faction->DisplayName.ToString(), Faction->StartSympathy);
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListCharacters"),
+		TEXT("List registered characters"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (!ContentRegistry) return;
+				for (USOFCharacterDefinition* Char : ContentRegistry->GetAllCharacters())
+				{
+					if (Char)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("Character: %s (%s)"),
+							*Char->CharacterId.ToString(), *Char->DisplayName.ToString());
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	// Actions
 	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
 		TEXT("SOF.TravelPlanet"),
 		TEXT("Travel to a registered planet by id"),

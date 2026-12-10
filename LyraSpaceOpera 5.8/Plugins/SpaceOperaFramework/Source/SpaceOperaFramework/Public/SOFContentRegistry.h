@@ -4,8 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
-#include "SOFWeaponDefinition.h"
-#include "SOFPlanetDefinition.h"
+#include "DATA/SOFWeaponDefinition.h"
+#include "DATA/SOFPlanetDefinition.h"
+#include "DATA/SOFItemDefinition.h"
+#include "DATA/SOFFactionDefinition.h"
+#include "DATA/SOFCharacterDefinition.h"
 #include "SOFContentRegistry.generated.h"
 
 UCLASS(BlueprintType)
@@ -40,6 +43,45 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	USOFPlanetDefinition* FindPlanet(FName PlanetId) const;
 
+	// === Items ===
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterItem(const FString& ModId, USOFItemDefinition* ItemDef);
+	
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterItemsFromMod(const FString& ModId);
+	
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	TArray<USOFItemDefinition*> GetAllItems() const;
+	
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	USOFItemDefinition* FindItem(FName ItemId) const;
+
+	// === Factions ===
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterFaction(const FString& ModId, USOFFactionDefinition* FactionDef);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterFactionsFromMod(const FString& ModId);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	TArray<USOFFactionDefinition*> GetAllFactions() const;
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	USOFFactionDefinition* FindFaction(FName FactionId) const;
+
+	// === Characters ===
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterCharacter(const FString& ModId, USOFCharacterDefinition* CharacterDef);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterCharactersFromMod(const FString& ModId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	TArray<USOFCharacterDefinition*> GetAllCharacters() const;
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	USOFCharacterDefinition* FindCharacter(FName CharacterId) const;
+
 	/** Entfernt sämtlichen Content eines Mods */
 	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
 	void UnregisterAllFromMod(const FString& ModId);
@@ -48,8 +90,14 @@ private:
 	// Key = ModId
 	TMap<FString, TArray<TObjectPtr<USOFWeaponDefinition>>> WeaponsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFPlanetDefinition>>> PlanetsByMod;
-
+	TMap<FString, TArray<TObjectPtr<USOFItemDefinition>>> ItemsByMod;
+	TMap<FString, TArray<TObjectPtr<USOFFactionDefinition>>> FactionsByMod;
+	TMap<FString, TArray<TObjectPtr<USOFCharacterDefinition>>> CharactersByMod;
+	
 	// Schnelle Lookup-Maps
 	TMap<FName, TObjectPtr<USOFWeaponDefinition>> WeaponLookup;
 	TMap<FName, TObjectPtr<USOFPlanetDefinition>> PlanetLookup;
+	TMap<FName, TObjectPtr<USOFItemDefinition>> ItemLookup;
+	TMap<FName, TObjectPtr<USOFFactionDefinition>> FactionLookup;
+	TMap<FName, TObjectPtr<USOFCharacterDefinition>> CharacterLookup;
 };

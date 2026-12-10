@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "SOFPlanetDefinition.h"
+#include "DATA/SOFPlanetDefinition.h"
 #include "SOFLevelLoader.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSOFPlanetLoaded, USOFPlanetDefinition*, Planet);

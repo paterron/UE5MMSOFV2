@@ -5,8 +5,9 @@
 struct FSOFCharacterEntry
 {
     FString DisplayName;
-    FString InternalId;
+    FName CharacterId;
     FString Description;
+    TSoftObjectPtr<UTexture2D> Portrait;
 };
 
 class SSOFCharacterSelectionWidget : public SCompoundWidget
@@ -19,6 +20,8 @@ public:
     SLATE_END_ARGS()
 
     void Construct(const FArguments& InArgs);
+    int32 GetSelectedIndex() const { return SelectedIndex; }
+    FName GetSelectedCharacterId() const;
 
 private:
     TArray<FSOFCharacterEntry> Characters;
@@ -26,6 +29,8 @@ private:
 
     TSharedPtr<SVerticalBox> CharacterListBox;
     TSharedPtr<STextBlock> SelectedNameText;
+    TSharedPtr<STextBlock> SelectedDescriptionText;
+    TSharedPtr<SImage> SelectedPortraitImage;
 
     void RebuildList();
     TSharedRef<SWidget> MakeCharacterButton(int32 Index);

@@ -5,8 +5,10 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/Images/SImage.h"
 #include "Styling/CoreStyle.h"
 #include "UI/SOFMenuStyle.h"
+#include "Engine/Texture2D.h"
 
 void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
 {
@@ -14,120 +16,109 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
     OnBackDelegate = InArgs._OnBack;
     OnContinueDelegate = InArgs._OnContinue;
 
-    if (Characters.Num() == 0)
-    {
-        Characters.Add({ TEXT("Quinn"), TEXT("Quinn"), TEXT("Default Protagonist") });
-    }
-
     ChildSlot
-    [
-        SNew(SOverlay)
-
-        + SOverlay::Slot()
         [
-            SNew(SImage)
-            .Image(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .ColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.15f))
-        ]
+            SNew(SOverlay)
 
-        + SOverlay::Slot()
-        .HAlign(HAlign_Left)
-        .VAlign(VAlign_Center)
-        .Padding(40.f, 0.f)
-        [
-            SNew(SBox)
-            .WidthOverride(320.f)
-            [
-                SNew(SBorder)
-                .Padding(20.f)
-                .BorderBackgroundColor(FLinearColor(0.02f, 0.04f, 0.08f, 0.82f))
-                .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+                + SOverlay::Slot()
                 [
-                    SNew(SVerticalBox)
+                    SNew(SImage)
+                        .Image(FCoreStyle::Get().GetBrush("WhiteBrush"))
+                        .ColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.15f))
+                ]
 
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
-                    [
-                        SNew(STextBlock)
-                        .Text(FText::FromString("Bring profile to life"))
-                        .Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
-                        .ColorAndOpacity(FLinearColor::White)
-                    ]
-
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 16)
-                    [
-                        SNew(STextBlock)
-                        .Text(FText::FromString("Please confirm identity"))
-                        .Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
-                        .ColorAndOpacity(FLinearColor(0.8f, 0.85f, 0.9f))
-                    ]
-
-                    + SVerticalBox::Slot().FillHeight(1.f)
-                    [
-                        SNew(SScrollBox)
-                        + SScrollBox::Slot()
+                + SOverlay::Slot()
+                .HAlign(HAlign_Left)
+                .VAlign(VAlign_Center)
+                .Padding(40.f, 0.f)
+                [
+                    SNew(SBox)
+                        .WidthOverride(360.f)
                         [
-                            SAssignNew(CharacterListBox, SVerticalBox)
+                            SNew(SBorder)
+                                .Padding(20.f)
+                                .BorderBackgroundColor(FLinearColor(0.02f, 0.04f, 0.08f, 0.82f))
+                                .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+                                [
+                                    SNew(SVerticalBox)
+
+                                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+                                        [
+                                            SNew(STextBlock)
+                                                .Text(FText::FromString("Select Character"))
+                                                .Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
+                                                .ColorAndOpacity(FLinearColor::White)
+                                        ]
+
+                                        + SVerticalBox::Slot().FillHeight(1.f)
+                                        [
+                                            SNew(SScrollBox)
+                                                + SScrollBox::Slot()
+                                                [
+                                                    SAssignNew(CharacterListBox, SVerticalBox)
+                                                ]
+                                        ]
+
+                                    + SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 4)
+                                        [
+                                            SAssignNew(SelectedNameText, STextBlock)
+                                                .Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+                                                .ColorAndOpacity(FLinearColor::White)
+                                                .Justification(ETextJustify::Center)
+                                        ]
+
+                                        + SVerticalBox::Slot().AutoHeight()
+                                        [
+                                            SAssignNew(SelectedDescriptionText, STextBlock)
+                                                .Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
+                                                .ColorAndOpacity(FLinearColor(0.75f, 0.8f, 0.85f))
+                                                .AutoWrapText(true)
+                                        ]
+                                ]
                         ]
-                    ]
-
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0)
-                    [
-                        SAssignNew(SelectedNameText, STextBlock)
-                        .Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
-                        .ColorAndOpacity(FLinearColor::White)
-                        .Justification(ETextJustify::Center)
-                    ]
                 ]
-            ]
-        ]
 
-        + SOverlay::Slot()
-        .HAlign(HAlign_Right)
-        .VAlign(VAlign_Center)
-        .Padding(0.f, 0.f, 60.f, 0.f)
-        [
-            SNew(SBox)
-            .WidthOverride(420.f)
-            .HeightOverride(600.f)
-            [
-                SNew(SBorder)
-                .BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.25f))
-                .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            + SOverlay::Slot()
+                .HAlign(HAlign_Center)
+                .VAlign(VAlign_Center)
                 [
-                    SNew(STextBlock)
-                    .Text(FText::FromString("Character Preview\n(3D Mesh here)"))
-                    .Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
-                    .ColorAndOpacity(FLinearColor(0.7f, 0.8f, 0.9f))
-                    .Justification(ETextJustify::Center)
+                    SNew(SBox)
+                        .WidthOverride(280.f)
+                        .HeightOverride(360.f)
+                        [
+                            SAssignNew(SelectedPortraitImage, SImage)
+                                .ColorAndOpacity(FLinearColor::White)
+                        ]
                 ]
-            ]
-        ]
 
-        + SOverlay::Slot()
-        .HAlign(HAlign_Right)
-        .VAlign(VAlign_Bottom)
-        .Padding(0.f, 0.f, 40.f, 30.f)
-        [
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
-            [
-                SNew(SButton)
-                .ContentPadding(FMargin(24, 10))
-                .Text(FText::FromString("BACK"))
-                .OnClicked(this, &SSOFCharacterSelectionWidget::OnBackClicked)
-            ]
-            + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
-            [
-                SNew(SButton)
-                .ContentPadding(FMargin(24, 10))
-                .Text(FText::FromString("CONTINUE"))
-                .OnClicked(this, &SSOFCharacterSelectionWidget::OnContinueClicked)
-            ]
-        ]
-    ];
+            + SOverlay::Slot()
+                .HAlign(HAlign_Right)
+                .VAlign(VAlign_Bottom)
+                .Padding(0.f, 0.f, 40.f, 30.f)
+                [
+                    SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
+                        [
+                            SNew(SButton)
+                                .ContentPadding(FMargin(24, 10))
+                                .Text(FText::FromString("BACK"))
+                                .OnClicked(this, &SSOFCharacterSelectionWidget::OnBackClicked)
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
+                        [
+                            SNew(SButton)
+                                .ContentPadding(FMargin(24, 10))
+                                .Text(FText::FromString("CONTINUE"))
+                                .OnClicked(this, &SSOFCharacterSelectionWidget::OnContinueClicked)
+                        ]
+                ]
+        ];
 
     RebuildList();
-    SelectCharacter(0);
+    if (Characters.Num() > 0)
+    {
+        SelectCharacter(0);
+    }
 }
 
 void SSOFCharacterSelectionWidget::RebuildList()
@@ -139,11 +130,11 @@ void SSOFCharacterSelectionWidget::RebuildList()
     for (int32 i = 0; i < Characters.Num(); ++i)
     {
         CharacterListBox->AddSlot()
-        .AutoHeight()
-        .Padding(0, 4)
-        [
-            MakeCharacterButton(i)
-        ];
+            .AutoHeight()
+            .Padding(0, 4)
+            [
+                MakeCharacterButton(i)
+            ];
     }
 }
 
@@ -155,16 +146,16 @@ TSharedRef<SWidget> SSOFCharacterSelectionWidget::MakeCharacterButton(int32 Inde
         .ButtonStyle(&FSOFMenuStyle::Get().GetWidgetStyle<FButtonStyle>("SOF.MenuButton"))
         .ContentPadding(FMargin(0, 12))
         .OnClicked_Lambda([this, Index]()
-        {
-            SelectCharacter(Index);
-            return FReply::Handled();
-        })
+            {
+                SelectCharacter(Index);
+                return FReply::Handled();
+            })
         [
             SNew(STextBlock)
-            .Text(FText::FromString(Characters[Index].DisplayName.ToUpper()))
-            .Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
-            .ColorAndOpacity(bSelected ? FLinearColor(0.4f, 0.8f, 1.f) : FLinearColor::White)
-            .Justification(ETextJustify::Center)
+                .Text(FText::FromString(Characters[Index].DisplayName.ToUpper()))
+                .Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
+                .ColorAndOpacity(bSelected ? FLinearColor(0.4f, 0.8f, 1.f) : FLinearColor::White)
+                .Justification(ETextJustify::Center)
         ];
 }
 
@@ -175,9 +166,36 @@ void SSOFCharacterSelectionWidget::SelectCharacter(int32 Index)
     SelectedIndex = Index;
     RebuildList();
 
+    const FSOFCharacterEntry& Entry = Characters[Index];
+
     if (SelectedNameText.IsValid())
     {
-        SelectedNameText->SetText(FText::FromString(Characters[Index].DisplayName));
+        SelectedNameText->SetText(FText::FromString(Entry.DisplayName));
+    }
+
+    if (SelectedDescriptionText.IsValid())
+    {
+        SelectedDescriptionText->SetText(FText::FromString(Entry.Description));
+    }
+
+    // Async-sicheres Portrait-Laden
+    if (SelectedPortraitImage.IsValid())
+    {
+        if (!Entry.Portrait.IsNull())
+        {
+            if (UTexture2D* Tex = Entry.Portrait.LoadSynchronous())
+            {
+                SelectedPortraitImage->SetImage(new FSlateImageBrush(Tex, FVector2D(256, 320)));
+            }
+            else
+            {
+                SelectedPortraitImage->SetImage(nullptr);
+            }
+        }
+        else
+        {
+            SelectedPortraitImage->SetImage(nullptr);
+        }
     }
 }
 
@@ -191,4 +209,13 @@ FReply SSOFCharacterSelectionWidget::OnContinueClicked()
 {
     OnContinueDelegate.ExecuteIfBound();
     return FReply::Handled();
+}
+
+FName SSOFCharacterSelectionWidget::GetSelectedCharacterId() const
+{
+    if (Characters.IsValidIndex(SelectedIndex))
+    {
+        return Characters[SelectedIndex].CharacterId;
+    }
+    return NAME_None;
 }

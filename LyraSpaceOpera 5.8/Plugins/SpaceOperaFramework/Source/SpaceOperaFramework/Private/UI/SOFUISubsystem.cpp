@@ -8,6 +8,10 @@
 #include "Engine/AssetManager.h"
 #include "UI/SOFModManagerWidget.h"
 #include "UI/SOFCharacterSelectionWidget.h"
+#include "SOFModManager.h"
+#include "SOFContentRegistry.h"
+#include "DATA/SOFCharacterDefinition.h"
+#include "SOFCharacterSelectionSubsystem.h"
 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -125,23 +129,80 @@ void USOFUISubsystem::CloseModManager()
     ShowMainMenu();
 }
 
+
 void USOFUISubsystem::ShowCharacterSelectionMenu()
 {
     TArray<FSOFCharacterEntry> Chars;
-    Chars.Add({ TEXT("Quinn"), TEXT("Quinn"), TEXT("Quinn Fluff") });
-    Chars.Add({ TEXT("Manny"), TEXT("Manny"), TEXT("Manny") });
-    Chars.Add({ TEXT("Vivian"), TEXT("Vivian"), TEXT("Vivian") });
-    Chars.Add({ TEXT("Renegade"), TEXT("Renegade"), TEXT("Renegade") });
 
-    TSharedRef<SSOFCharacterSelectionWidget> Widget = SNew(SSOFCharacterSelectionWidget)
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+        {
+            if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+            {
+                for (USOFCharacterDefinition* Def : Registry->GetAllCharacters())
+                {
+                    if (!Def) continue;
+
+                    FSOFCharacterEntry Entry;
+                    Entry.DisplayName = Def->DisplayName.ToString();
+                    Entry.CharacterId = Def->CharacterId;
+                    Entry.Description = Def->Description.ToString();
+                    Entry.Portrait = Def->Portrait;
+                    Chars.Add(Entry);
+                }
+            }
+        }
+    }
+
+    if (Chars.Num() == 0)
+    {
+        Chars.Add({ TEXT("Quinn"), FName("Quinn"), TEXT("Default female Protagonist"), nullptr });
+        Chars.Add({ TEXT("Manny"), FName("Manny"), TEXT("Default male Protagonist"), nullptr });
+    }
+
+    TSharedPtr<SSOFCharacterSelectionWidget> SelectionWidget;
+
+    SelectionWidget = SNew(SSOFCharacterSelectionWidget)
         .Characters(Chars)
-        .OnBack(FSimpleDelegate::CreateLambda([this]() { /* zurück zum Main Menu */ }))
-        .OnContinue(FSimpleDelegate::CreateLambda([this]() { /* Spiel starten */ }));
+        .OnBack(FSimpleDelegate::CreateLambda([this]()
+            {
+                if (GEngine && GEngine->GameViewport)
+                {
+                    // Widget wird unten entfernt
+                }
+                ShowMainMenu();
+            }))
+        .OnContinue(FSimpleDelegate::CreateLambda([this, SelectionWidget]()
+            {
+                if (!SelectionWidget.IsValid()) return;
+
+                const FName SelectedId = SelectionWidget->GetSelectedCharacterId();
+                if (SelectedId.IsNone()) return;
+
+                if (UGameInstance* GI = GetGameInstance())
+                {
+                    if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
+                    {
+                        Selection->SelectCharacter(SelectedId);
+                        UE_LOG(LogTemp, Warning, TEXT("SOF: Character confirmed: %s"), *SelectedId.ToString());
+                    }
+                }
+
+                // Widget schließen
+                if (GEngine && GEngine->GameViewport)
+                {
+                    GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
+                }
+
+                // Hier Spiel starten / Level laden / ApplyCharacter aufrufen
+                // z.B. SOF.ApplyCharacter oder Travel
+            }));
 
     if (GEngine && GEngine->GameViewport)
     {
         HideMainMenu();
-        GEngine->GameViewport->AddViewportWidgetContent(Widget, 150);
+        GEngine->GameViewport->AddViewportWidgetContent(SelectionWidget.ToSharedRef(), 150);
     }
 }
 
