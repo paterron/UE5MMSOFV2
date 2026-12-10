@@ -69,6 +69,7 @@ void SSOFMainMenuWidget::Construct(const FArguments& InArgs)
                                                                 }
                                                                 return &LogoBrush;
                                                             })
+                                                        .ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.85f))   // 85 % Deckkraft
                                                 ]
                                         ]
                                         /*

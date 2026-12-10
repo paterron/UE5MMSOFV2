@@ -1,6 +1,8 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+
+#include "UI/SOFModManagerWidget.h"
 #include "SOFUISubsystem.generated.h"
 
 class SSOFMainMenuWidget;
@@ -16,10 +18,19 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "SOF|UI")
     void ShowMainMenu();
+    void ShowModManagerMenu();
+    void ShowCharacterSelectionMenu();
 
     UFUNCTION(BlueprintCallable, Category = "SOF|UI")
     void HideMainMenu();
 
+    void OpenModManager();
+    void CloseModManager();
+
+    void CreateMenuWidget(UTexture2D* LogoTex);
+    void OnLogoLoaded();
+
 private:
     TSharedPtr<SSOFMainMenuWidget> MainMenuWidget;
+    TSharedPtr<SSOFModManagerWidget> ModManagerWidget;
 };
