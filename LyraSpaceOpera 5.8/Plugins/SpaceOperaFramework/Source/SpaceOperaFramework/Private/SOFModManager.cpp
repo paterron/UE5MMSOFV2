@@ -26,6 +26,7 @@
 //#include "Equipment/LyraQuickBarComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
+#include "SOFQuestSubsystem.h"
 
 // Standardverzeichnisse für das Scannen von Assets
 //static const TArray<FString> ScanDirectories = {
@@ -350,7 +351,6 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 	// Weapons
 	TArray<USOFWeaponDefinition*> Weapons =
 		LoadAssetsOfType<USOFWeaponDefinition>(SearchRoot, FName("SOFWeapon"));
-
 	for (USOFWeaponDefinition* Weapon : Weapons)
 	{
 		ContentRegistry->RegisterWeapon(ModInfo.ModId, Weapon);
@@ -359,7 +359,6 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 	// Planets
 	TArray<USOFPlanetDefinition*> Planets =
 		LoadAssetsOfType<USOFPlanetDefinition>(SearchRoot, FName("SOFPlanet"));
-
 	for (USOFPlanetDefinition* Planet : Planets)
 	{
 		ContentRegistry->RegisterPlanet(ModInfo.ModId, Planet);
@@ -389,8 +388,25 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 		ContentRegistry->RegisterCharacter(ModInfo.ModId, Character);
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters from mod %s"),
-		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), *ModInfo.ModId);
+	// Quests
+	TArray<USOFQuestDefinition*> Quests =
+		LoadAssetsOfType<USOFQuestDefinition>(SearchRoot, FName("SOFQuest"));
+	for (USOFQuestDefinition* Quest : Quests)
+	{
+		ContentRegistry->RegisterQuest(ModInfo.ModId, Quest);
+	}
+
+	// NPCs
+	TArray<USOFNpcDefinition*> Npcs =
+		LoadAssetsOfType<USOFNpcDefinition>(SearchRoot, FName("SOFNpc"));
+
+	for (USOFNpcDefinition* Npc : Npcs)
+	{
+		ContentRegistry->RegisterNpc(ModInfo.ModId, Npc);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters, %d quest, %d npc from mod %s"),
+		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), Quests.Num(), Npcs.Num(), *ModInfo.ModId);
 
 	//UE_LOG(LogTemp, Warning, TEXT("SOF: Dev load from %s ? %d weapons, %d planets (mod %s)"),
 	//	*SearchRoot, Weapons.Num(), Planets.Num(), *ModInfo.ModId);
@@ -759,6 +775,174 @@ void USOFModManager::RegisterConsoleCommands()
 					{
 						UE_LOG(LogTemp, Warning, TEXT("Character: %s (%s)"),
 							*Char->CharacterId.ToString(), *Char->DisplayName.ToString());
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	// Quests
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.StartQuest"),
+		TEXT("Start a quest by ID"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([this](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Usage: SOF.StartQuest <QuestId>"));
+					return;
+				}
+
+				if (UGameInstance* GI = GetGameInstance())
+				{
+					if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+					{
+						QuestSys->StartQuest(FName(*Args[0]));
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.CompleteQuest"),
+		TEXT("Complete a quest by ID"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([this](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Usage: SOF.CompleteQuest <QuestId>"));
+					return;
+				}
+
+				if (UGameInstance* GI = GetGameInstance())
+				{
+					if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+					{
+						QuestSys->CompleteQuest(FName(*Args[0]));
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.GiveToken"),
+		TEXT("Give a token to the player"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([this](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Usage: SOF.GiveToken <TokenId> [Amount]"));
+					return;
+				}
+
+				const int32 Amount = (Args.Num() >= 2) ? FCString::Atoi(*Args[1]) : 1;
+
+				if (UGameInstance* GI = GetGameInstance())
+				{
+					if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+					{
+						QuestSys->GiveToken(FName(*Args[0]), Amount);
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	// === NPCs ===
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListNpcs"),
+		TEXT("List all registered NPCs"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (UGameInstance* GI = GetGameInstance())
+				{
+					if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+					{
+						if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+						{
+							TArray<USOFNpcDefinition*> Npcs = Registry->GetAllNpcs();
+							UE_LOG(LogTemp, Warning, TEXT("=== SOF NPCs (%d) ==="), Npcs.Num());
+							for (USOFNpcDefinition* Npc : Npcs)
+							{
+								if (Npc)
+								{
+									UE_LOG(LogTemp, Warning, TEXT("%s - %s"), *Npc->NpcId.ToString(), *Npc->DisplayName.ToString());
+								}
+							}
+						}
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.InteractNpc"),
+		TEXT("Interact with an NPC by ID (simulates interaction)"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([this](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Usage: SOF.InteractNpc <NpcId>"));
+					return;
+				}
+
+				// Einfache Simulation: Suche den NPC im Level und rufe Interact auf
+				// Oder direkt die Quest-Logik triggern
+				if (UGameInstance* GI = GetGameInstance())
+				{
+					if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+					{
+						if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+						{
+							USOFNpcDefinition* NpcDef = Registry->FindNpc(FName(*Args[0]));
+							if (NpcDef)
+							{
+								UE_LOG(LogTemp, Warning, TEXT("SOF: Simulating interaction with %s"), *NpcDef->NpcId.ToString());
+								// Hier könntest du die gleiche Logik wie in ASOFInteractableNpc::Interact ausführen
+							}
+							else
+							{
+								UE_LOG(LogTemp, Warning, TEXT("SOF: NPC not found"));
+							}
+						}
+					}
+				}
+			}),
+		ECVF_Default
+	));
+
+	/*ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListTokens"),
+		TEXT("List all current tokens"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (UGameInstance* GI = GetGameInstance())
+				{
+					if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+					{
+						UE_LOG(LogTemp, Warning, TEXT("=== SOF Tokens ==="));
+						// Tokens sind private – entweder public machen oder eine List-Funktion hinzufügen
+						// Temporär: einfach loggen, dass die Funktion existiert
+						UE_LOG(LogTemp, Warning, TEXT("Use SOF.GiveToken to add tokens"));
+					}
+				}
+			}),
+		ECVF_Default
+	));*/
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListTokens"),
+		TEXT("List all current tokens"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (UGameInstance* GI = GetGameInstance())
+				{
+					if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+					{
+						QuestSys->LogAllTokens();
 					}
 				}
 			}),

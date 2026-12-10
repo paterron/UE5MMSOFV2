@@ -5,6 +5,8 @@
 #include "DATA/SOFPlanetDefinition.h"
 #include "DATA/SOFItemDefinition.h"
 #include "DATA/SOFFactionDefinition.h"
+#include "DATA/SOFQuestDefinition.h"
+#include "DATA/SOFNpcDefinition.h"
 
 // === Weapons ===
 void USOFContentRegistry::RegisterWeapon(const FString& ModId, USOFWeaponDefinition* WeaponDef)
@@ -229,6 +231,102 @@ USOFCharacterDefinition* USOFContentRegistry::FindCharacter(FName CharacterId) c
 	return nullptr;
 }
 
+// === Quests ===
+void USOFContentRegistry::RegisterQuest(const FString& ModId, USOFQuestDefinition* QuestDef)
+{
+	if (!QuestDef || QuestDef->QuestId.IsNone()) return;
+
+	QuestsByMod.FindOrAdd(ModId).Add(QuestDef);
+	QuestLookup.Add(QuestDef->QuestId, QuestDef);
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered quest '%s' from mod %s"),
+		*QuestDef->QuestId.ToString(), *ModId);
+}
+
+void USOFContentRegistry::UnregisterQuestsFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFQuestDefinition>>* Quests = QuestsByMod.Find(ModId))
+	{
+		for (USOFQuestDefinition* Quest : *Quests)
+		{
+			if (Quest)
+			{
+				QuestLookup.Remove(Quest->QuestId);
+			}
+		}
+		QuestsByMod.Remove(ModId);
+	}
+}
+
+TArray<USOFQuestDefinition*> USOFContentRegistry::GetAllQuests() const
+{
+	TArray<USOFQuestDefinition*> Result;
+	//QuestLookup.GenerateValueArray(Result);
+	Result.Reserve(QuestLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFQuestDefinition>>& Pair : QuestLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
+	return Result;
+}
+
+USOFQuestDefinition* USOFContentRegistry::FindQuest(FName QuestId) const
+{
+	if (const TObjectPtr<USOFQuestDefinition>* Found = QuestLookup.Find(QuestId))
+	{
+		return *Found;
+	}
+	return nullptr;
+}
+
+// === NPCs ===
+void USOFContentRegistry::RegisterNpc(const FString& ModId, USOFNpcDefinition* NpcDef)
+{
+	if (!NpcDef || NpcDef->NpcId.IsNone()) return;
+
+	NpcsByMod.FindOrAdd(ModId).Add(NpcDef);
+	NpcLookup.Add(NpcDef->NpcId, NpcDef);
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered NPC '%s' from mod %s"),
+		*NpcDef->NpcId.ToString(), *ModId);
+}
+
+void USOFContentRegistry::UnregisterNpcsFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFNpcDefinition>>* Npcs = NpcsByMod.Find(ModId))
+	{
+		for (USOFNpcDefinition* Npc : *Npcs)
+		{
+			if (Npc)
+			{
+				NpcLookup.Remove(Npc->NpcId);
+			}
+		}
+		NpcsByMod.Remove(ModId);
+	}
+}
+
+TArray<USOFNpcDefinition*> USOFContentRegistry::GetAllNpcs() const
+{
+	TArray<USOFNpcDefinition*> Result;
+	//NpcLookup.GenerateValueArray(Result);
+	Result.Reserve(NpcLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFNpcDefinition>>& Pair : NpcLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
+	return Result;
+}
+
+USOFNpcDefinition* USOFContentRegistry::FindNpc(FName NpcId) const
+{
+	if (const TObjectPtr<USOFNpcDefinition>* Found = NpcLookup.Find(NpcId))
+	{
+		return *Found;
+	}
+	return nullptr;
+}
+
 // Unregister all
 void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 {
@@ -237,4 +335,6 @@ void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 	UnregisterItemsFromMod(ModId);
 	UnregisterFactionsFromMod(ModId);
 	UnregisterCharactersFromMod(ModId);
+	UnregisterQuestsFromMod(ModId);
+	UnregisterNpcsFromMod(ModId);
 }

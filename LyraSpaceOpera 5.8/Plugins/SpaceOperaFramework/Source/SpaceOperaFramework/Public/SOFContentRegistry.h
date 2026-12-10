@@ -9,6 +9,8 @@
 #include "DATA/SOFItemDefinition.h"
 #include "DATA/SOFFactionDefinition.h"
 #include "DATA/SOFCharacterDefinition.h"
+#include "DATA/SOFQuestDefinition.h"
+#include "DATA/SOFNpcDefinition.h"
 #include "SOFContentRegistry.generated.h"
 
 UCLASS(BlueprintType)
@@ -82,6 +84,32 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	USOFCharacterDefinition* FindCharacter(FName CharacterId) const;
 
+	// === Quests ===
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterQuest(const FString& ModId, USOFQuestDefinition* QuestDef);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterQuestsFromMod(const FString& ModId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	TArray<USOFQuestDefinition*> GetAllQuests() const;
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	USOFQuestDefinition* FindQuest(FName QuestId) const;
+
+	// === NPCs ===
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterNpc(const FString& ModId, USOFNpcDefinition* NpcDef);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterNpcsFromMod(const FString& ModId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	TArray<USOFNpcDefinition*> GetAllNpcs() const;
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	USOFNpcDefinition* FindNpc(FName NpcId) const;
+
 	/** Entfernt sämtlichen Content eines Mods */
 	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
 	void UnregisterAllFromMod(const FString& ModId);
@@ -93,6 +121,8 @@ private:
 	TMap<FString, TArray<TObjectPtr<USOFItemDefinition>>> ItemsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFFactionDefinition>>> FactionsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFCharacterDefinition>>> CharactersByMod;
+	TMap<FString, TArray<TObjectPtr<USOFQuestDefinition>>> QuestsByMod;
+	TMap<FString, TArray<TObjectPtr<USOFNpcDefinition>>> NpcsByMod;
 	
 	// Schnelle Lookup-Maps
 	TMap<FName, TObjectPtr<USOFWeaponDefinition>> WeaponLookup;
@@ -100,4 +130,6 @@ private:
 	TMap<FName, TObjectPtr<USOFItemDefinition>> ItemLookup;
 	TMap<FName, TObjectPtr<USOFFactionDefinition>> FactionLookup;
 	TMap<FName, TObjectPtr<USOFCharacterDefinition>> CharacterLookup;
+	TMap<FName, TObjectPtr<USOFQuestDefinition>> QuestLookup;
+	TMap<FName, TObjectPtr<USOFNpcDefinition>> NpcLookup;
 };
