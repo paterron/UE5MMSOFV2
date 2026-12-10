@@ -170,6 +170,7 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
                 if (GEngine && GEngine->GameViewport)
                 {
                     // Widget wird unten entfernt
+                    //GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
                 }
                 ShowMainMenu();
             }))
