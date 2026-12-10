@@ -1,4 +1,4 @@
-#include "DATA/SOFInteractableNpc.h"
+#include "SOFInteractableNpc.h"
 #include "SOFQuestSubsystem.h"
 #include "SOFModManager.h"
 #include "SOFContentRegistry.h"

@@ -7,6 +7,7 @@
 #include "DATA/SOFFactionDefinition.h"
 #include "DATA/SOFQuestDefinition.h"
 #include "DATA/SOFNpcDefinition.h"
+#include "DATA/SOFProfessionDefinition.h"
 
 // === Weapons ===
 void USOFContentRegistry::RegisterWeapon(const FString& ModId, USOFWeaponDefinition* WeaponDef)
@@ -327,6 +328,54 @@ USOFNpcDefinition* USOFContentRegistry::FindNpc(FName NpcId) const
 	return nullptr;
 }
 
+// === Professions ===
+void USOFContentRegistry::RegisterProfession(const FString& ModId, USOFProfessionDefinition* ProfessionDef)
+{
+	if (!ProfessionDef || ProfessionDef->ProfessionId.IsNone()) return;
+
+	ProfessionsByMod.FindOrAdd(ModId).Add(ProfessionDef);
+	ProfessionLookup.Add(ProfessionDef->ProfessionId, ProfessionDef);
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered profession '%s' from mod %s"),
+		*ProfessionDef->ProfessionId.ToString(), *ModId);
+}
+
+void USOFContentRegistry::UnregisterProfessionsFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFProfessionDefinition>>* Profs = ProfessionsByMod.Find(ModId))
+	{
+		for (USOFProfessionDefinition* Prof : *Profs)
+		{
+			if (Prof)
+			{
+				ProfessionLookup.Remove(Prof->ProfessionId);
+			}
+		}
+		ProfessionsByMod.Remove(ModId);
+	}
+}
+
+TArray<USOFProfessionDefinition*> USOFContentRegistry::GetAllProfessions() const
+{
+	TArray<USOFProfessionDefinition*> Result;
+	//ProfessionLookup.GenerateValueArray(Result);
+	Result.Reserve(ProfessionLookup.Num());
+	for (const TPair<FName, TObjectPtr<USOFProfessionDefinition>>& Pair : ProfessionLookup)
+	{
+		Result.Add(Pair.Value.Get());
+	}
+	return Result;
+}
+
+USOFProfessionDefinition* USOFContentRegistry::FindProfession(FName ProfessionId) const
+{
+	if (const TObjectPtr<USOFProfessionDefinition>* Found = ProfessionLookup.Find(ProfessionId))
+	{
+		return *Found;
+	}
+	return nullptr;
+}
+
 // Unregister all
 void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 {
@@ -337,4 +386,5 @@ void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 	UnregisterCharactersFromMod(ModId);
 	UnregisterQuestsFromMod(ModId);
 	UnregisterNpcsFromMod(ModId);
+	UnregisterProfessionsFromMod(ModId);
 }

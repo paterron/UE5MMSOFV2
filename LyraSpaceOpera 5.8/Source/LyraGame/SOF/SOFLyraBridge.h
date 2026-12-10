@@ -37,6 +37,9 @@ protected:
 	UFUNCTION()
 	void OnCharacterSelected(USOFCharacterDefinition* SelectedCharacter);
 
+	UFUNCTION()
+	void OnProfessionSelected(USOFProfessionDefinition* SelectedProfession);
+
 private:
 	TArray<IConsoleObject*> ConsoleCommands;
 };

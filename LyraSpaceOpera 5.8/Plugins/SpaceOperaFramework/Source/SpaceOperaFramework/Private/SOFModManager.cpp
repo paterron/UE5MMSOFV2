@@ -405,8 +405,16 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 		ContentRegistry->RegisterNpc(ModInfo.ModId, Npc);
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters, %d quest, %d npc from mod %s"),
-		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), Quests.Num(), Npcs.Num(), *ModInfo.ModId);
+	// Professions
+	TArray<USOFProfessionDefinition*> Professions =
+		LoadAssetsOfType<USOFProfessionDefinition>(SearchRoot, FName("SOFProfession"));
+	for (USOFProfessionDefinition* Prof : Professions)
+	{
+		ContentRegistry->RegisterProfession(ModInfo.ModId, Prof);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters, %d professions, %d quests, %d npcs from mod %s"),
+		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), Professions.Num(), Quests.Num(), Npcs.Num(), *ModInfo.ModId);
 
 	//UE_LOG(LogTemp, Warning, TEXT("SOF: Dev load from %s ? %d weapons, %d planets (mod %s)"),
 	//	*SearchRoot, Weapons.Num(), Planets.Num(), *ModInfo.ModId);

@@ -5,8 +5,14 @@
 #include "SOFModManager.h"
 #include "SOFContentRegistry.h"
 #include "DATA/SOFWeaponDefinition.h"
-#include "SOFCharacterSelectionSubsystem.h"
+#include "DATA/SOFQuestDefinition.h"
 #include "DATA/SOFCharacterDefinition.h"
+#include "DATA/SOFProfessionDefinition.h"
+
+#include "SOFCharacterSelectionSubsystem.h"
+#include "SOFProfessionSelectionSubsystem.h"
+
+#include "SOFQuestSubsystem.h"
 
 #include "Inventory/LyraInventoryManagerComponent.h"
 #include "Inventory/LyraInventoryItemDefinition.h"
@@ -54,6 +60,11 @@ void USOFLyraBridge::Initialize(FSubsystemCollectionBase& Collection)
 		if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
 		{
 			Selection->OnCharacterSelected.AddDynamic(this, &USOFLyraBridge::OnCharacterSelected);
+		}
+
+		if (USOFProfessionSelectionSubsystem* ProfSelection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>())
+		{
+			ProfSelection->OnProfessionSelected.AddDynamic(this, &USOFLyraBridge::OnProfessionSelected);
 		}
 	}
 
@@ -149,6 +160,7 @@ bool USOFLyraBridge::GiveWeaponToLocalPlayer(FName WeaponId)
 	return true;
 }
 
+// Character Selection Handling
 void USOFLyraBridge::OnCharacterSelected(USOFCharacterDefinition* SelectedCharacter)
 {
 	if (!SelectedCharacter) return;
@@ -186,6 +198,24 @@ void USOFLyraBridge::OnCharacterSelected(USOFCharacterDefinition* SelectedCharac
 		{
 			ApplySelectedCharacterToPlayer();
 		}, 1.5f, false);
+}
+
+// Profession Selection Handling
+void USOFLyraBridge::OnProfessionSelected(USOFProfessionDefinition* Profession)
+{
+	if (!Profession || Profession->StarterQuestId.IsNone()) return;
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+		{
+			QuestSys->StartQuest(Profession->StarterQuestId);
+			UE_LOG(LogTemp, Warning, TEXT("SOF: Started origin quest '%s'"), *Profession->StarterQuestId.ToString());
+		}
+	}
+
+	// Hier kannst du danach den Level-Start auslösen
+	// z.B. ersten Planet laden
 }
 
 void USOFLyraBridge::ApplySelectedCharacterToPlayer()

@@ -11,6 +11,7 @@
 #include "DATA/SOFCharacterDefinition.h"
 #include "DATA/SOFQuestDefinition.h"
 #include "DATA/SOFNpcDefinition.h"
+#include "DATA/SOFProfessionDefinition.h"
 #include "SOFContentRegistry.generated.h"
 
 UCLASS(BlueprintType)
@@ -107,6 +108,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	TArray<USOFNpcDefinition*> GetAllNpcs() const;
 
+	// === Professions ===
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterProfession(const FString& ModId, USOFProfessionDefinition* ProfessionDef);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterProfessionsFromMod(const FString& ModId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	TArray<USOFProfessionDefinition*> GetAllProfessions() const;
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	USOFProfessionDefinition* FindProfession(FName ProfessionId) const;
+
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	USOFNpcDefinition* FindNpc(FName NpcId) const;
 
@@ -123,6 +137,7 @@ private:
 	TMap<FString, TArray<TObjectPtr<USOFCharacterDefinition>>> CharactersByMod;
 	TMap<FString, TArray<TObjectPtr<USOFQuestDefinition>>> QuestsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFNpcDefinition>>> NpcsByMod;
+	TMap<FString, TArray<TObjectPtr<USOFProfessionDefinition>>> ProfessionsByMod;
 	
 	// Schnelle Lookup-Maps
 	TMap<FName, TObjectPtr<USOFWeaponDefinition>> WeaponLookup;
@@ -132,4 +147,5 @@ private:
 	TMap<FName, TObjectPtr<USOFCharacterDefinition>> CharacterLookup;
 	TMap<FName, TObjectPtr<USOFQuestDefinition>> QuestLookup;
 	TMap<FName, TObjectPtr<USOFNpcDefinition>> NpcLookup;
+	TMap<FName, TObjectPtr<USOFProfessionDefinition>> ProfessionLookup;
 };

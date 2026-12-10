@@ -20,6 +20,7 @@ public:
     void ShowMainMenu();
     void ShowModManagerMenu();
     void ShowCharacterSelectionMenu();
+    void ShowProfessionSelectionMenu();
 
     UFUNCTION(BlueprintCallable, Category = "SOF|UI")
     void HideMainMenu();

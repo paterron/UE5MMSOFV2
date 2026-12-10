@@ -6,12 +6,19 @@
 #include "Engine/GameInstance.h"
 #include "TimerManager.h"
 #include "Engine/AssetManager.h"
+
 #include "UI/SOFModManagerWidget.h"
 #include "UI/SOFCharacterSelectionWidget.h"
+#include "UI/SOFProfessionSelectionWidget.h"
+
 #include "SOFModManager.h"
 #include "SOFContentRegistry.h"
+
 #include "DATA/SOFCharacterDefinition.h"
+#include "DATA/SOFProfessionDefinition.h"
+
 #include "SOFCharacterSelectionSubsystem.h"
+#include "SOFProfessionSelectionSubsystem.h"
 //#include "SOF/SOFLyraBridge.h"
 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -130,7 +137,7 @@ void USOFUISubsystem::CloseModManager()
     ShowMainMenu();
 }
 
-
+// === Character Selection Menu ===
 void USOFUISubsystem::ShowCharacterSelectionMenu()
 {
     TArray<FSOFCharacterEntry> Chars;
@@ -172,8 +179,33 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
             ShowMainMenu();
         });
 
+    // Continue Button
     SelectionWidget->OnContinueDelegate = FSimpleDelegate::CreateLambda([this, SelectionWidget]()
         {
+            if (!SelectionWidget.IsValid()) return;
+
+            const FName SelectedId = SelectionWidget->GetSelectedCharacterId();
+            if (SelectedId.IsNone()) return;
+
+            // Charakter speichern
+            if (UGameInstance* GI = GetGameInstance())
+            {
+                if (USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
+                {
+                    Selection->SelectCharacter(SelectedId);
+                }
+            }
+
+            // Widget schließen
+            if (GEngine && GEngine->GameViewport)
+            {
+                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
+            }
+
+            // Profession Selection öffnen
+            ShowProfessionSelectionMenu();
+
+            /*
             // Kein direkter Aufruf von LyraBridge mehr !!!
             if (!SelectionWidget.IsValid()) return;
 
@@ -193,7 +225,7 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
             if (GEngine && GEngine->GameViewport)
             {
                 GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-            }
+            }*/
 
 
             /*if (!SelectionWidget.IsValid()) return;
@@ -325,8 +357,73 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
     }
 }
 
+// === Profession Selection Menu ===
+void USOFUISubsystem::ShowProfessionSelectionMenu()
+{
+    TArray<FSOFProfessionEntry> Entries;
 
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+        {
+            if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+            {
+                for (USOFProfessionDefinition* Def : Registry->GetAllProfessions())
+                {
+                    if (!Def) continue;
 
+                    FSOFProfessionEntry Entry;
+                    Entry.DisplayName = Def->DisplayName.ToString();
+                    Entry.ProfessionId = Def->ProfessionId;
+                    Entry.Description = Def->Description.ToString();
+                    Entry.Portrait = Def->Portrait;
+                    Entries.Add(Entry);
+                }
+            }
+        }
+    }
+
+    if (Entries.Num() == 0)
+    {
+        Entries.Add({ TEXT("Soldier"), FName("Soldier"), TEXT("Frontline combat specialist"), nullptr });
+    }
+
+    TSharedPtr<SSOFProfessionSelectionWidget> SelectionWidget = SNew(SSOFProfessionSelectionWidget)
+        .Professions(Entries);
+
+    SelectionWidget->OnBackDelegate = FSimpleDelegate::CreateLambda([this]()
+        {
+            ShowCharacterSelectionMenu();
+        });
+
+    SelectionWidget->OnContinueDelegate = FSimpleDelegate::CreateLambda([this, SelectionWidget]()
+        {
+            if (!SelectionWidget.IsValid()) return;
+
+            const FName SelectedId = SelectionWidget->GetSelectedProfessionId();
+            if (SelectedId.IsNone()) return;
+
+            if (UGameInstance* GI = GetGameInstance())
+            {
+                if (USOFProfessionSelectionSubsystem* Selection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>())
+                {
+                    Selection->SelectProfession(SelectedId);
+                }
+            }
+
+            if (GEngine && GEngine->GameViewport)
+            {
+                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
+            }
+
+            // Weiter zum Level-Start (wird in der Bridge über OnProfessionSelected abgefangen)
+        });
+
+    if (GEngine && GEngine->GameViewport)
+    {
+        GEngine->GameViewport->AddViewportWidgetContent(SelectionWidget.ToSharedRef(), 150);
+    }
+}
 
 
 void USOFUISubsystem::HideMainMenu()
