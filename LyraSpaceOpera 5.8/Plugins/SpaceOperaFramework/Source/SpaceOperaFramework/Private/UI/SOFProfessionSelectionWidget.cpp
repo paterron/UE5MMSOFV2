@@ -1,9 +1,10 @@
 #include "UI/SOFProfessionSelectionWidget.h"
+#include "UI/SOFButton.h"
+#include "UI/SOFMenuStyle.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
-#include "Widgets/SBoxPanel.h"          // enthält SVerticalBox und SHorizontalBox
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
-#include "Widgets/Input/SButton.h"
 
 void SSOFProfessionSelectionWidget::Construct(const FArguments& InArgs)
 {
@@ -17,76 +18,87 @@ void SSOFProfessionSelectionWidget::Construct(const FArguments& InArgs)
 	}
 
 	ChildSlot
-	[
-		SNew(SBorder)
-		.Padding(20)
 		[
-			SNew(SHorizontalBox)
+			SNew(SOverlay)
 
-			// Linke Seite: Liste
-			+ SHorizontalBox::Slot()
-			.FillWidth(0.4f)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot()
-				.AutoHeight()
-				.Padding(0, 0, 0, 10)
+				// Linkes Panel
+				+ SOverlay::Slot()
+				.HAlign(HAlign_Left)
+				.VAlign(VAlign_Center)
+				.Padding(40, 0, 0, 0)
 				[
-					SNew(STextBlock)
-					.Text(FText::FromString(TEXT("Choose Profession")))
-					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
-				]
-				+ SVerticalBox::Slot()
-				.FillHeight(1.f)
-				[
-					SAssignNew(ProfessionListBox, SVerticalBox)
-				]
-			]
+					SNew(SBox)
+						.WidthOverride(300)
+						[
+							SNew(SBorder)
+								.BorderImage(FSOFMenuStyle::GetSOFStyle().GetBrush("SOFPanel"))
+								.Padding(12)
+								[
+									SNew(SVerticalBox)
 
-			// Rechte Seite: Beschreibung
-			+ SHorizontalBox::Slot()
-			.FillWidth(0.6f)
-			.Padding(20, 0, 0, 0)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot()
-				.AutoHeight()
-				[
-					SAssignNew(SelectedNameText, STextBlock)
-					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+										+ SVerticalBox::Slot()
+										.AutoHeight()
+										.Padding(0, 0, 0, 10)
+										[
+											SNew(STextBlock)
+												.Text(FText::FromString(TEXT("Select Profession")))
+												.Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
+												.ColorAndOpacity(FLinearColor::White)
+										]
+
+										+ SVerticalBox::Slot()
+										.AutoHeight()
+										[
+											SAssignNew(ProfessionListBox, SVerticalBox)
+										]
+
+										+ SVerticalBox::Slot()
+										.AutoHeight()
+										.Padding(0, 12, 0, 4)
+										[
+											SAssignNew(SelectedNameText, STextBlock)
+												.Font(FCoreStyle::GetDefaultFontStyle("Bold", 12))
+												.ColorAndOpacity(FLinearColor::White)
+										]
+
+										+ SVerticalBox::Slot()
+										.AutoHeight()
+										[
+											SAssignNew(SelectedDescriptionText, STextBlock)
+												.AutoWrapText(true)
+												.ColorAndOpacity(FLinearColor(0.75f, 0.75f, 0.75f))
+										]
+								]
+						]
 				]
-				+ SVerticalBox::Slot()
-				.FillHeight(1.f)
-				.Padding(0, 10, 0, 0)
-				[
-					SAssignNew(SelectedDescriptionText, STextBlock)
-					.AutoWrapText(true)
-				]
-				+ SVerticalBox::Slot()
-				.AutoHeight()
+
+			// Buttons unten rechts
+			+ SOverlay::Slot()
 				.HAlign(HAlign_Right)
-				.Padding(0, 20, 0, 0)
+				.VAlign(VAlign_Bottom)
+				.Padding(0, 0, 40, 40)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot()
-					.AutoWidth()
-					.Padding(0, 0, 10, 0)
-					[
-						SNew(SButton)
-						.Text(FText::FromString(TEXT("Back")))
-						.OnClicked(this, &SSOFProfessionSelectionWidget::OnBackClicked)
-					]
-					+ SHorizontalBox::Slot()
-					.AutoWidth()
-					[
-						SNew(SButton)
-						.Text(FText::FromString(TEXT("Continue")))
-						.OnClicked(this, &SSOFProfessionSelectionWidget::OnContinueClicked)
-					]
+
+						+ SHorizontalBox::Slot()
+						.AutoWidth()
+						.Padding(0, 0, 8, 0)
+						[
+							SNew(SSOFButton)
+								.Text(FText::FromString(TEXT("BACK")))
+								.OnClicked(this, &SSOFProfessionSelectionWidget::OnBackClicked)
+						]
+
+						+ SHorizontalBox::Slot()
+						.AutoWidth()
+						[
+							SNew(SSOFButton)
+								.Text(FText::FromString(TEXT("CONTINUE")))
+								.bPrimary(true)
+								.OnClicked(this, &SSOFProfessionSelectionWidget::OnContinueClicked)
+						]
 				]
-			]
-		]
-	];
+		];
 
 	RebuildList();
 	if (Professions.Num() > 0)
@@ -104,23 +116,18 @@ void SSOFProfessionSelectionWidget::RebuildList()
 	for (int32 i = 0; i < Professions.Num(); ++i)
 	{
 		ProfessionListBox->AddSlot()
-		.AutoHeight()
-		.Padding(0, 2)
-		[
-			MakeProfessionButton(i)
-		];
+			.AutoHeight()
+			.Padding(0, 3)
+			[
+				SNew(SSOFButton)
+					.Text(FText::FromString(Professions[i].DisplayName.ToUpper()))
+					.OnClicked_Lambda([this, i]()
+						{
+							SelectProfession(i);
+							return FReply::Handled();
+						})
+			];
 	}
-}
-
-TSharedRef<SWidget> SSOFProfessionSelectionWidget::MakeProfessionButton(int32 Index)
-{
-	return SNew(SButton)
-		.Text(FText::FromString(Professions[Index].DisplayName))
-		.OnClicked_Lambda([this, Index]()
-		{
-			SelectProfession(Index);
-			return FReply::Handled();
-		});
 }
 
 void SSOFProfessionSelectionWidget::SelectProfession(int32 Index)

@@ -5,6 +5,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 
 TSharedPtr<FSlateStyleSet> FSOFMenuStyle::StyleInstance = nullptr;
+TSharedPtr<FSlateStyleSet> FSOFMenuStyle::SOFStyleInstance = nullptr;
 
 void FSOFMenuStyle::Initialize()
 {
@@ -32,6 +33,12 @@ void FSOFMenuStyle::Initialize()
             .SetShadowOffset(FVector2D(0.f, 1.f))
             .SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.5f))
         );
+
+        // SOF Style
+        Create();
+
+        //StyleInstance->Set("SOFButton", ButtonStyle);
+        //StyleInstance->Set("SOFButtonPrimary", PrimaryButtonStyle);
 
         /*// Logo laden und registrieren
         if (UTexture2D* LogoTexture = LoadObject<UTexture2D>(nullptr, TEXT("//Game/UI/Menu/Art/T_UI_MapTile_NoIcon.T_UI_MapTile_NoIcon"))) //Game/UI/Menu/T_SOF_Logo.T_SOF_Logo"
@@ -75,4 +82,57 @@ FName FSOFMenuStyle::GetStyleSetName()
 {
     static FName StyleSetName(TEXT("SOFMenuStyle"));
     return StyleSetName;
+}
+
+const ISlateStyle& FSOFMenuStyle::GetSOFStyle()
+{
+    return *SOFStyleInstance;
+}
+
+FName FSOFMenuStyle::GetSOFStyleSetName()
+{
+    static FName StyleSetName(TEXT("SOFMenuStyle"));
+    return StyleSetName;
+}
+
+
+void FSOFMenuStyle::Create()
+{
+    SOFStyleInstance = MakeShareable(new FSlateStyleSet(GetSOFStyleSetName()));
+
+    // Normaler Button
+    FButtonStyle ButtonStyle = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.12f, 0.28f, 0.48f, 0.65f), 10.0f))
+        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(0.30f, 0.65f, 1.00f, 0.85f), 10.0f))
+        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.22f, 0.40f, 0.95f), 10.0f))
+        //.SetNormalPadding(FMargin(12, 6))
+        //.SetPressedPadding(FMargin(12, 7, 12, 5));
+        .SetNormalPadding(FMargin(0.f))
+        .SetPressedPadding(FMargin(0.f));
+
+
+    SOFStyleInstance->Set("SOF.MenuButtonText", FTextBlockStyle()
+        .SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+        .SetColorAndOpacity(FLinearColor(0.85f, 0.95f, 1.f))
+        .SetShadowOffset(FVector2D(0.f, 1.f))
+        .SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.5f))
+    );
+
+    SOFStyleInstance->Set("SOFButton", ButtonStyle);
+
+    // Primary Button
+    FButtonStyle PrimaryButtonStyle = FButtonStyle()
+        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.12f, 0.28f, 0.48f, 0.65f), 10.0f))
+        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(0.30f, 0.65f, 1.00f, 0.85f), 10.0f))
+        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.22f, 0.40f, 0.95f), 10.0f))
+        //.SetNormalPadding(FMargin(16, 8))
+        //.SetPressedPadding(FMargin(16, 9, 16, 7));
+        .SetNormalPadding(FMargin(0.f))
+        .SetPressedPadding(FMargin(0.f));
+     
+
+    SOFStyleInstance->Set("SOFButtonPrimary", PrimaryButtonStyle);
+
+    // Panel
+    SOFStyleInstance->Set("SOFPanel", new FSlateRoundedBoxBrush(FLinearColor(0.02f, 0.04f, 0.08f, 0.82f), 8.0f));
 }

@@ -224,8 +224,15 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
     TSharedPtr<SSOFProfessionSelectionWidget> SelectionWidget = SNew(SSOFProfessionSelectionWidget)
         .Professions(Entries);
 
-    SelectionWidget->OnBackDelegate = FSimpleDelegate::CreateLambda([this]()
+    SelectionWidget->OnBackDelegate = FSimpleDelegate::CreateLambda([this, SelectionWidget]()
         {
+            // Widget schließen
+            if (GEngine && GEngine->GameViewport)
+            {
+                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
+            }
+
+			// Back to Character Selection
             ShowCharacterSelectionMenu();
         });
 

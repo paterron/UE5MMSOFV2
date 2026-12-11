@@ -21,7 +21,6 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
-
 	FName GetSelectedProfessionId() const;
 
 	FSimpleDelegate OnBackDelegate;

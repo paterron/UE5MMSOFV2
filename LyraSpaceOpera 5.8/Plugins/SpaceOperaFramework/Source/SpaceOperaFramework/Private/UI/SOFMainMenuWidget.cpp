@@ -9,6 +9,7 @@
 #include "Styling/CoreStyle.h"
 
 #include "UI/SOFMenuStyle.h"
+#include "UI/SOFButton.h"
 
 
 void SSOFMainMenuWidget::Construct(const FArguments& InArgs)

@@ -165,10 +165,29 @@ void USOFLyraBridge::OnCharacterSelected(USOFCharacterDefinition* SelectedCharac
 {
 	if (!SelectedCharacter) return;
 
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Character selected: %s (waiting for profession)"), *SelectedCharacter->CharacterId.ToString());
+	// Hier bewusst nichts weiter – Level-Start kommt erst nach Profession
+}
+
+// Profession Selection Handling
+void USOFLyraBridge::OnProfessionSelected(USOFProfessionDefinition* Profession)
+{
+	if (!Profession) return;
+
 	UGameInstance* GI = GetGameInstance();
 	if (!GI) return;
 
-	// 1. Ersten Planet laden
+	// 1. Starter Quest starten
+	if (!Profession->StarterQuestId.IsNone())
+	{
+		if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+		{
+			QuestSys->StartQuest(Profession->StarterQuestId);
+			UE_LOG(LogTemp, Warning, TEXT("SOF: Started origin quest '%s'"), *Profession->StarterQuestId.ToString());
+		}
+	}
+
+	// 2. Ersten Planet laden
 	FName PlanetToLoad = NAME_None;
 
 	if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
@@ -192,30 +211,12 @@ void USOFLyraBridge::OnCharacterSelected(USOFCharacterDefinition* SelectedCharac
 		}
 	}
 
-	// 2. Charakter nach kurzer Verzögerung anwenden
+	// 3. Charakter nach kurzer Verzögerung anwenden
 	FTimerHandle TimerHandle;
 	GI->GetTimerManager().SetTimer(TimerHandle, [this]()
 		{
 			ApplySelectedCharacterToPlayer();
 		}, 1.5f, false);
-}
-
-// Profession Selection Handling
-void USOFLyraBridge::OnProfessionSelected(USOFProfessionDefinition* Profession)
-{
-	if (!Profession || Profession->StarterQuestId.IsNone()) return;
-
-	if (UGameInstance* GI = GetGameInstance())
-	{
-		if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
-		{
-			QuestSys->StartQuest(Profession->StarterQuestId);
-			UE_LOG(LogTemp, Warning, TEXT("SOF: Started origin quest '%s'"), *Profession->StarterQuestId.ToString());
-		}
-	}
-
-	// Hier kannst du danach den Level-Start auslösen
-	// z.B. ersten Planet laden
 }
 
 void USOFLyraBridge::ApplySelectedCharacterToPlayer()
