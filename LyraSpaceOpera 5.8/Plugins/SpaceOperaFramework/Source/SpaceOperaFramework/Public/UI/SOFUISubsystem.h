@@ -54,6 +54,15 @@ public:
     UPROPERTY()
     TObjectPtr<ULevelStreamingDynamic> CurrentMenuBackground;
 
+    UFUNCTION(BlueprintCallable, Category = "SOF|UI")
+    void PreviewSelectedCharacter();
+
+    UPROPERTY()
+    TObjectPtr<AActor> PreviewCharacter;
+
+    FVector PreviewSpawnLocation = FVector(0.f, 0.f, 0.f);
+    FRotator PreviewSpawnRotation = FRotator(0.f, 180.f, 0.f);
+
 private:
     TSharedPtr<SSOFMainMenuWidget> MainMenuWidget;
     TSharedPtr<SSOFModManagerWidget> ModManagerWidget;

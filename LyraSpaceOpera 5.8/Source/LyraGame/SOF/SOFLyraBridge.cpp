@@ -46,9 +46,14 @@
 #include "Cosmetics/LyraCharacterPartTypes.h"
 #include "Cosmetics/LyraPawnComponent_CharacterParts.h"
 
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimSequence.h"
+
 #include "Player/LyraPlayerState.h"
 #include "Character/LyraPawnData.h"
 #include "GameFramework/PlayerController.h"
+
+#include "DATA/SOFCharacterDefinition.h"
 
 void USOFLyraBridge::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -66,6 +71,13 @@ void USOFLyraBridge::Initialize(FSubsystemCollectionBase& Collection)
 		{
 			ProfSelection->OnProfessionSelected.AddDynamic(this, &USOFLyraBridge::OnProfessionSelected);
 		}
+
+		// ... bestehende Bindings ...
+
+			if (USOFCharacterSelectionSubsystem* Sel = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
+			{
+				Sel->OnPreviewRequested.AddDynamic(this, &USOFLyraBridge::OnPreviewRequested);
+			}
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: LyraBridge initialized"));
@@ -221,8 +233,8 @@ void USOFLyraBridge::OnProfessionSelected(USOFProfessionDefinition* Profession)
 			{
 				if (APlayerController* PC = GI->GetFirstLocalPlayerController())
 				{
-					FInputModeUIOnly InputMode;
-					InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::LockAlways); // oder LockOnCapture
+					FInputModeGameOnly InputMode;
+					//InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::LockAlways); // oder LockOnCapture
 					PC->SetInputMode(InputMode);
 					PC->bShowMouseCursor = false;
 
@@ -363,4 +375,171 @@ void USOFLyraBridge::UnregisterConsoleCommands()
 		IConsoleManager::Get().UnregisterConsoleObject(Cmd);
 	}
 	ConsoleCommands.Empty();
+}
+
+
+void USOFLyraBridge::ApplyPreviewCharacterParts(AActor* PreviewActor, USOFCharacterDefinition* CharacterDef)
+{
+	if (!PreviewActor || !CharacterDef) return;
+
+	// Component suchen oder erstellen
+	ULyraPawnComponent_CharacterParts* PartsComp = PreviewActor->FindComponentByClass<ULyraPawnComponent_CharacterParts>();
+
+	if (!PartsComp)
+	{
+		// Component manuell hinzufügen
+		PartsComp = NewObject<ULyraPawnComponent_CharacterParts>(PreviewActor);
+		if (PartsComp)
+		{
+			PartsComp->RegisterComponent();
+			PreviewActor->AddInstanceComponent(PartsComp);
+			UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Created CharacterParts component"));
+		}
+	}
+
+	if (!PartsComp)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF Preview: Failed to get or create Parts component"));
+		return;
+	}
+
+	// Parts hinzufügen
+	for (const TSoftClassPtr<UObject>& SoftPart : CharacterDef->CharacterParts)
+	{
+		if (UClass* PartClass = SoftPart.LoadSynchronous())
+		{
+			FLyraCharacterPart NewPart;
+			NewPart.PartClass = PartClass;
+			PartsComp->AddCharacterPart(NewPart);
+			UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Added part %s"), *PartClass->GetName());
+		}
+	}
+
+
+
+	FTimerHandle AnimTimer;
+	PreviewActor->GetWorld()->GetTimerManager().SetTimer(AnimTimer, [PreviewActor]()
+		{
+			// Alle Skeletal Mesh Components durchsuchen
+			TArray<USkeletalMeshComponent*> MeshComps;
+			PreviewActor->GetComponents<USkeletalMeshComponent>(MeshComps);
+
+			UAnimSequence* IdleAnim = LoadObject<UAnimSequence>(nullptr,
+				TEXT("/Game/Characters/Heroes/Mannequin/Animations/Actions/MM_Dash_Forward"));
+
+			if (!IdleAnim)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Idle anim not found"));
+				return;
+			}
+
+			for (USkeletalMeshComponent* MeshComp : MeshComps)
+			{
+				if (MeshComp && MeshComp->GetSkeletalMeshAsset())
+				{
+					MeshComp->PlayAnimation(IdleAnim, true);
+					UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Playing anim on %s"), *MeshComp->GetName());
+				}
+			}
+		}, 0.2f, false);
+
+
+	/*
+	// Animation abspielen
+	if (USkeletalMeshComponent* MeshComp = PreviewActor->FindComponentByClass<USkeletalMeshComponent>())
+	{
+		// Idle-Animation laden (Pfad anpassen)
+		UAnimSequence* IdleAnim = LoadObject<UAnimSequence>(nullptr,
+			//TEXT("/Game/Characters/Heroes/Mannequin/Animations/Actions/AM_MF_Emote_FingerGuns"));
+			TEXT("/Game/Characters/Heroes/Mannequin/Animations/Actions/MM_Dash_Forward"));
+
+		if (IdleAnim)
+		{
+			MeshComp->PlayAnimation(IdleAnim, true); // true = loop
+			UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Playing idle animation"));
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Idle animation not found"));
+		}
+	}*/
+
+
+	/*
+	if (!PreviewActor || !CharacterDef)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF Preview: Invalid actor or def"));
+		return;
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Actor = %s"), *PreviewActor->GetName());
+	UE_LOG(LogTemp, Warning, TEXT("SOF Preview: CharacterParts count = %d"), CharacterDef->CharacterParts.Num());
+
+	ULyraPawnComponent_CharacterParts* PartsComp = PreviewActor->FindComponentByClass<ULyraPawnComponent_CharacterParts>();
+	if (!PartsComp)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF Preview: No ULyraPawnComponent_CharacterParts found"));
+		return;
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Parts component found"));
+
+	int32 Added = 0;
+	for (const TSoftClassPtr<UObject>& SoftPart : CharacterDef->CharacterParts)
+	{
+		if (SoftPart.IsNull())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("SOF Preview: SoftPart is null"));
+			continue;
+		}
+
+		UClass* PartClass = SoftPart.LoadSynchronous();
+		if (!PartClass)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Failed to load part class"));
+			continue;
+		}
+
+		FLyraCharacterPart NewPart;
+		NewPart.PartClass = PartClass;
+		PartsComp->AddCharacterPart(NewPart);
+		Added++;
+
+		UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Added part %s"), *PartClass->GetName());
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Total parts added = %d"), Added);
+	*/
+	/*
+	if (!PreviewActor || !CharacterDef)
+	{
+		return;
+	}
+
+	ULyraPawnComponent_CharacterParts* PartsComp = PreviewActor->FindComponentByClass<ULyraPawnComponent_CharacterParts>();
+	if (!PartsComp)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF Preview: No CharacterParts component on %s"), *PreviewActor->GetName());
+		return;
+	}
+
+	for (const TSoftClassPtr<UObject>& SoftPart : CharacterDef->CharacterParts)
+	{
+		if (UClass* PartClass = SoftPart.LoadSynchronous())
+		{
+			FLyraCharacterPart NewPart;
+			NewPart.PartClass = PartClass;
+			PartsComp->AddCharacterPart(NewPart);
+
+			UE_LOG(LogTemp, Log, TEXT("SOF Preview: Added part %s"), *PartClass->GetName());
+		}
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Applied %d parts"), CharacterDef->CharacterParts.Num());
+	*/
+}
+
+void USOFLyraBridge::OnPreviewRequested(AActor* PreviewActor, USOFCharacterDefinition* CharacterDef)
+{
+	ApplyPreviewCharacterParts(PreviewActor, CharacterDef);
 }

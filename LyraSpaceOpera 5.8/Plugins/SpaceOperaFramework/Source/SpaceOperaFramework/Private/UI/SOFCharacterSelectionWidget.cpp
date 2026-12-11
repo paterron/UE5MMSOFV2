@@ -9,6 +9,9 @@
 #include "Styling/CoreStyle.h"
 #include "UI/SOFMenuStyle.h"
 #include "Engine/Texture2D.h"
+#include <UI/SOFUISubsystem.h>
+#include <SOFCharacterSelectionSubsystem.h>
+#include <UI/SOFProfessionSelectionWidget.h>
 
 void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
 {
@@ -164,10 +167,12 @@ void SSOFCharacterSelectionWidget::SelectCharacter(int32 Index)
     if (!Characters.IsValidIndex(Index)) return;
 
     SelectedIndex = Index;
+    SelectedId = Characters[Index].CharacterId;
     RebuildList();
 
     const FSOFCharacterEntry& Entry = Characters[Index];
 
+	// Text aktualisieren
     if (SelectedNameText.IsValid())
     {
         SelectedNameText->SetText(FText::FromString(Entry.DisplayName));
@@ -195,6 +200,26 @@ void SSOFCharacterSelectionWidget::SelectCharacter(int32 Index)
         else
         {
             SelectedPortraitImage->SetImage(nullptr);
+        }
+    }
+
+	// Preview aktualisieren
+    if (GEngine && GEngine->GameViewport)
+    {
+        if (UWorld* World = GEngine->GameViewport->GetWorld())
+        {
+            if (UGameInstance* GI = World->GetGameInstance())
+            {
+                if (USOFCharacterSelectionSubsystem* Sel = GI->GetSubsystem<USOFCharacterSelectionSubsystem>())
+                {
+                    Sel->SelectCharacter(SelectedId);
+                }
+
+                if (USOFUISubsystem* UI = GI->GetSubsystem<USOFUISubsystem>())
+                {
+                    UI->PreviewSelectedCharacter();
+                }
+            }
         }
     }
 }

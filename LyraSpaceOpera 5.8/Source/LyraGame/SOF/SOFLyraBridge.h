@@ -30,6 +30,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "SOF|Character")
 	void ApplySelectedCharacterToPlayer();
 
+	UFUNCTION(BlueprintCallable, Category = "SOF|Preview")
+	void ApplyPreviewCharacterParts(AActor* PreviewActor, USOFCharacterDefinition* CharacterDef);
+
+	UFUNCTION()
+	void OnPreviewRequested(AActor* PreviewActor, USOFCharacterDefinition* CharacterDef);
+
 protected:
 	void RegisterConsoleCommands();
 	void UnregisterConsoleCommands();

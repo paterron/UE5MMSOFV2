@@ -29,6 +29,7 @@ public:
 private:
     TArray<FSOFCharacterEntry> Characters;
     int32 SelectedIndex = 0;
+    FName SelectedId;
 
     TSharedPtr<SVerticalBox> CharacterListBox;
     TSharedPtr<STextBlock> SelectedNameText;

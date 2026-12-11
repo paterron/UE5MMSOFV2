@@ -7,6 +7,8 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSOFCharacterSelected, USOFCharacterDefinition*, SelectedCharacter);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnSOFPreviewRequested, AActor*, PreviewActor, USOFCharacterDefinition*, CharacterDef);
+
 UCLASS()
 class SPACEOPERAFRAMEWORK_API USOFCharacterSelectionSubsystem : public UGameInstanceSubsystem
 {
@@ -24,6 +26,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "SOF|Character")
 	FOnSOFCharacterSelected OnCharacterSelected;
+
+	UPROPERTY(BlueprintAssignable, Category = "SOF|Preview")
+	FOnSOFPreviewRequested OnPreviewRequested;
 
 protected:
 	UPROPERTY()

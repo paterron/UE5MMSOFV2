@@ -16,7 +16,7 @@ public class SpaceOperaFramework : ModuleRules
             "PakFile",
             "Json",
             "JsonUtilities",
-            "AssetRegistry"  
+            "AssetRegistry"
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]

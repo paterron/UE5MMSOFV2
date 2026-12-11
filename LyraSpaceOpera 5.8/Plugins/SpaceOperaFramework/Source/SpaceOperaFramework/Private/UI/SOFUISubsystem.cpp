@@ -9,6 +9,7 @@
 #include "Engine/LevelStreamingDynamic.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
+#include "Engine/StaticMeshActor.h"
 
 #include "UI/SOFModManagerWidget.h"
 #include "UI/SOFCharacterSelectionWidget.h"
@@ -23,7 +24,7 @@
 
 #include "SOFCharacterSelectionSubsystem.h"
 #include "SOFProfessionSelectionSubsystem.h"
-//#include "SOF/SOFLyraBridge.h"
+
 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -68,6 +69,14 @@ void USOFUISubsystem::ShowMainMenu()
     }
 
     LoadMenuBackgroundByType(ESOFMenuBackgroundType::FrontEnd, TEXT("/xGame/SOF/L_SOFFrontEnd"));
+
+
+    // Statt B_Hero_Default spawnen:
+    //ASOFPreviewCharacter* Preview = World->SpawnActor<ASOFPreviewCharacter>(...);
+    //if (Preview)
+    //{
+    //    Preview->SetupPreview(CharacterDef->CharacterParts);
+    //}
 
     
     /*
@@ -244,6 +253,9 @@ void USOFUISubsystem::CloseModManager()
 void USOFUISubsystem::ShowCharacterSelectionMenu()
 {
     LoadMenuBackgroundByType(ESOFMenuBackgroundType::CharacterSelection, TEXT("/xGame/SOF/L_SOFCharacterSelection"));
+
+    // Nach dem Anzeigen des Widgets die erste Preview spawnen
+    PreviewSelectedCharacter();
 
     /*
     // Optional: Hintergrund aus dem Mod laden
@@ -829,4 +841,178 @@ void USOFUISubsystem::UpdateMenuCamera()
         // Falls kein Pawn: View Target auf einen unsichtbaren Actor oder direkt setzen
         PC->SetViewTarget(PC);
     }*/
+}
+
+// === Preview Selected Character (CharacterSelectionWidget) ===
+void USOFUISubsystem::PreviewSelectedCharacter()
+{/*
+    // Spawn Cube Test
+    UWorld* World2 = GetWorld();
+    if (!World2) return;
+
+    // === SCHNELLTEST: Cube bei 0,0,0 ===
+    FActorSpawnParameters Params2;
+    Params2.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    AStaticMeshActor* Cube = World2->SpawnActor<AStaticMeshActor>(
+        AStaticMeshActor::StaticClass(),
+        FVector::ZeroVector,
+        FRotator::ZeroRotator,
+        Params2
+    );
+
+    if (Cube && Cube->GetStaticMeshComponent())
+    {
+        // AStaticMeshActor ist standardmäßig Static -> für Bewegung/Verschieben auf Movable setzen
+        Cube->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+
+        UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+        if (CubeMesh)
+        {
+            Cube->GetStaticMeshComponent()->SetStaticMesh(CubeMesh);
+        }
+    }
+
+
+    // Alte Preview entfernen
+    if (PreviewCharacter)
+    {
+        PreviewCharacter->Destroy();
+        PreviewCharacter = nullptr;
+    }
+
+    UGameInstance* GI = GetGameInstance();
+    if (!GI) return;
+
+    USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>();
+    if (!Selection) return;
+
+    USOFCharacterDefinition* CharacterDef = Selection->GetSelectedCharacter();
+    if (!CharacterDef || CharacterDef->CharacterClass.IsNull()) return;
+
+    UClass* CharClass = CharacterDef->CharacterClass.LoadSynchronous();
+    if (!CharClass) return;
+
+    UWorld* World = GetWorld();
+    if (!World) return;
+
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    PreviewCharacter = World->SpawnActor<AActor>(CharClass, PreviewSpawnLocation, PreviewSpawnRotation, Params);
+
+    if (PreviewCharacter)
+    {
+        // Optional: Animation oder Pose setzen
+        UE_LOG(LogTemp, Log, TEXT("SOF: Preview spawned for %s"), *CharacterDef->CharacterId.ToString());
+    }*/
+
+
+
+    if (PreviewCharacter)
+    {
+        PreviewCharacter->Destroy();
+        PreviewCharacter = nullptr;
+    }
+
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SOF Preview: No GI"));
+        return;
+    }
+
+    USOFCharacterSelectionSubsystem* Selection = GI->GetSubsystem<USOFCharacterSelectionSubsystem>();
+    if (!Selection || !Selection->GetSelectedCharacter())
+    {
+        UE_LOG(LogTemp, Error, TEXT("SOF Preview: No character selected"));
+        return;
+    }
+
+    USOFCharacterDefinition* Def = Selection->GetSelectedCharacter();
+    UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Trying to spawn %s"), *Def->CharacterId.ToString());
+
+    if (Def->CharacterClass.IsNull())
+    {
+        UE_LOG(LogTemp, Error, TEXT("SOF Preview: CharacterClass is null"));
+        return;
+    }
+
+    UClass* CharClass = Def->CharacterClass.LoadSynchronous();
+    if (!CharClass)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SOF Preview: LoadSynchronous failed"));
+        return;
+    }
+
+    UWorld* World = GetWorld();
+    if (!World) return;
+
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    PreviewCharacter = World->SpawnActor<AActor>(CharClass, FVector(0.f, 0.f, 50.f), FRotator(0.f, 180.f, 0.f), Params);
+
+    if (PreviewCharacter)
+    {
+        PreviewCharacter->SetActorHiddenInGame(false);
+        PreviewCharacter->SetActorScale3D(FVector(1.f));
+        UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Spawned %s at %s"), *PreviewCharacter->GetName(), *PreviewCharacter->GetActorLocation().ToString());
+
+        // Parts
+        if(PreviewCharacter)
+        {
+            PreviewCharacter->SetActorHiddenInGame(false);
+            PreviewCharacter->SetActorEnableCollision(false);
+
+            // Delegate feuern – Bridge hört zu
+            if (UGameInstance* GI2 = GetGameInstance())
+            {
+                if (USOFCharacterSelectionSubsystem* Sel = GI2->GetSubsystem<USOFCharacterSelectionSubsystem>())
+                {
+                    Sel->OnPreviewRequested.Broadcast(PreviewCharacter, Def);
+                }
+            }
+
+            UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Spawned and requested parts"));
+        }
+
+
+
+
+
+        /*if (PreviewCharacter)
+        {
+            if (USOFLyraBridge* Bridge = GI->GetSubsystem<USOFLyraBridge>())
+            {
+                Bridge->ApplyPreviewCharacterParts(PreviewCharacter, Def);
+            }
+        }*/
+
+
+        /*if (PreviewCharacter)
+        {
+            if (ULyraPawnComponent_CharacterParts* PartsComp = PreviewCharacter->FindComponentByClass<ULyraPawnComponent_CharacterParts>())
+            {
+                for (const TSoftClassPtr<UObject>& SoftPart : Def->CharacterParts)
+                {
+                    if (UClass* PartClass = SoftPart.LoadSynchronous())
+                    {
+                        FLyraCharacterPart NewPart;
+                        NewPart.PartClass = PartClass;
+                        PartsComp->AddCharacterPart(NewPart);
+                    }
+                }
+                UE_LOG(LogTemp, Warning, TEXT("SOF Preview: Applied character parts"));
+            }
+            else
+            {
+                UE_LOG(LogTemp, Warning, TEXT("SOF Preview: No CharacterParts component"));
+            }
+        }
+        else
+        {
+            UE_LOG(LogTemp, Error, TEXT("SOF Preview: SpawnActor returned null"));
+        }*/
+    }
 }
