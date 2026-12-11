@@ -1,6 +1,10 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Engine/LevelStreamingDynamic.h"
+
+#include "DATA/SOFMenuBackgroundDefinition.h"
+#include "SOFModManager.h"
 
 #include "UI/SOFModManagerWidget.h"
 #include "SOFUISubsystem.generated.h"
@@ -31,7 +35,32 @@ public:
     void CreateMenuWidget(UTexture2D* LogoTex);
     void OnLogoLoaded();
 
+    void LoadMenuBackgroundByType(ESOFMenuBackgroundType BackgroundType, const FString& DefaultPath);
+    void LoadMenuBackground(const FString& LevelPath);
+    void UnloadMenuBackground();
+
+    UFUNCTION()
+    void OnBackgroundLevelLoaded();
+
+    UFUNCTION()
+    void OnBackgroundLevelShown();
+
+    UFUNCTION()
+    void UpdateMenuCamera();
+    void SearchAndApplyPlayerStart();
+    void WaitForPlayerStart();
+    bool FindAndApplyPlayerStart();
+
+    UPROPERTY()
+    TObjectPtr<ULevelStreamingDynamic> CurrentMenuBackground;
+
 private:
     TSharedPtr<SSOFMainMenuWidget> MainMenuWidget;
     TSharedPtr<SSOFModManagerWidget> ModManagerWidget;
+
+    FTimerHandle CameraTimerHandle;
+    float CameraPanTime = 0.f;
+
+    // debugwithout pak hack!!!
+    USOFModManager* ModManagerHack = nullptr;
 };

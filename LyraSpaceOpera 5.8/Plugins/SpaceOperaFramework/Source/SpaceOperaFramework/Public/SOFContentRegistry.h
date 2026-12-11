@@ -12,6 +12,7 @@
 #include "DATA/SOFQuestDefinition.h"
 #include "DATA/SOFNpcDefinition.h"
 #include "DATA/SOFProfessionDefinition.h"
+#include "DATA/SOFMenuBackgroundDefinition.h"
 #include "SOFContentRegistry.generated.h"
 
 UCLASS(BlueprintType)
@@ -108,6 +109,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	TArray<USOFNpcDefinition*> GetAllNpcs() const;
 
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	USOFNpcDefinition* FindNpc(FName NpcId) const;
+
 	// === Professions ===
 	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
 	void RegisterProfession(const FString& ModId, USOFProfessionDefinition* ProfessionDef);
@@ -121,8 +125,20 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	USOFProfessionDefinition* FindProfession(FName ProfessionId) const;
 
+	// === Menu Backgrounds ===
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterMenuBackground(const FString& ModId, USOFMenuBackgroundDefinition* Def);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterMenuBackgroundsFromMod(const FString& ModId);
+
+	// Gibt den Hintergrund mit der höchsten Priorität für den Typ zurück
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
-	USOFNpcDefinition* FindNpc(FName NpcId) const;
+	USOFMenuBackgroundDefinition* FindMenuBackground(ESOFMenuBackgroundType Type) const;
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	TArray<USOFMenuBackgroundDefinition*> GetAllMenuBackgrounds() const;
+
 
 	/** Entfernt sämtlichen Content eines Mods */
 	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
@@ -138,6 +154,7 @@ private:
 	TMap<FString, TArray<TObjectPtr<USOFQuestDefinition>>> QuestsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFNpcDefinition>>> NpcsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFProfessionDefinition>>> ProfessionsByMod;
+	TMap<FString, TArray<TObjectPtr<USOFMenuBackgroundDefinition>>> MenuBackgroundsByMod;
 	
 	// Schnelle Lookup-Maps
 	TMap<FName, TObjectPtr<USOFWeaponDefinition>> WeaponLookup;
@@ -148,4 +165,5 @@ private:
 	TMap<FName, TObjectPtr<USOFQuestDefinition>> QuestLookup;
 	TMap<FName, TObjectPtr<USOFNpcDefinition>> NpcLookup;
 	TMap<FName, TObjectPtr<USOFProfessionDefinition>> ProfessionLookup;
+	TMap<ESOFMenuBackgroundType, TObjectPtr<USOFMenuBackgroundDefinition>> BestBackgroundByType;
 };

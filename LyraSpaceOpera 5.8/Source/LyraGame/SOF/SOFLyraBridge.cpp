@@ -216,6 +216,23 @@ void USOFLyraBridge::OnProfessionSelected(USOFProfessionDefinition* Profession)
 	GI->GetTimerManager().SetTimer(TimerHandle, [this]()
 		{
 			ApplySelectedCharacterToPlayer();
+
+			if (UGameInstance* GI = GetGameInstance())
+			{
+				if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+				{
+					FInputModeUIOnly InputMode;
+					InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::LockAlways); // oder LockOnCapture
+					PC->SetInputMode(InputMode);
+					PC->bShowMouseCursor = false;
+
+					if (APawn* Pawn = PC->GetPawn())
+					{
+						Pawn->EnableInput(PC);
+					}
+				}
+			}
+
 		}, 1.5f, false);
 }
 

@@ -376,6 +376,73 @@ USOFProfessionDefinition* USOFContentRegistry::FindProfession(FName ProfessionId
 	return nullptr;
 }
 
+// === Menu Backgrounds ===
+void USOFContentRegistry::RegisterMenuBackground(const FString& ModId, USOFMenuBackgroundDefinition* Def)
+{
+	if (!Def || Def->BackgroundId.IsNone()) return;
+
+	MenuBackgroundsByMod.FindOrAdd(ModId).Add(Def);
+
+	// Besten Eintrag pro Typ merken
+	if (USOFMenuBackgroundDefinition* Existing = BestBackgroundByType.FindRef(Def->BackgroundType))
+	{
+		if (Def->Priority > Existing->Priority)
+		{
+			BestBackgroundByType.Add(Def->BackgroundType, Def);
+		}
+	}
+	else
+	{
+		BestBackgroundByType.Add(Def->BackgroundType, Def);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered menu background '%s' (%s) from mod %s"),
+		*Def->BackgroundId.ToString(),
+		*UEnum::GetValueAsString(Def->BackgroundType),
+		*ModId);
+}
+
+void USOFContentRegistry::UnregisterMenuBackgroundsFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFMenuBackgroundDefinition>>* Backgrounds = MenuBackgroundsByMod.Find(ModId))
+	{
+		for (USOFMenuBackgroundDefinition* Def : *Backgrounds)
+		{
+			if (Def)
+			{
+				// Best-Eintrag neu berechnen falls nötig
+				if (BestBackgroundByType.FindRef(Def->BackgroundType) == Def)
+				{
+					BestBackgroundByType.Remove(Def->BackgroundType);
+				}
+			}
+		}
+		MenuBackgroundsByMod.Remove(ModId);
+	}
+}
+
+USOFMenuBackgroundDefinition* USOFContentRegistry::FindMenuBackground(ESOFMenuBackgroundType Type) const
+{
+	if (const TObjectPtr<USOFMenuBackgroundDefinition>* Found = BestBackgroundByType.Find(Type))
+	{
+		return *Found;
+	}
+	return nullptr;
+}
+
+TArray<USOFMenuBackgroundDefinition*> USOFContentRegistry::GetAllMenuBackgrounds() const
+{
+	TArray<USOFMenuBackgroundDefinition*> Result;
+	for (const auto& Pair : MenuBackgroundsByMod)
+	{
+		for (USOFMenuBackgroundDefinition* Def : Pair.Value)
+		{
+			if (Def) Result.Add(Def);
+		}
+	}
+	return Result;
+}
+
 // Unregister all
 void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 {

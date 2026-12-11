@@ -413,8 +413,17 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 		ContentRegistry->RegisterProfession(ModInfo.ModId, Prof);
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters, %d professions, %d quests, %d npcs from mod %s"),
-		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), Professions.Num(), Quests.Num(), Npcs.Num(), *ModInfo.ModId);
+	// Menu Backgrounds
+	TArray<USOFMenuBackgroundDefinition*> Backgrounds =
+		LoadAssetsOfType<USOFMenuBackgroundDefinition>(SearchRoot, FName("SOFMenuBackground"));
+
+	for (USOFMenuBackgroundDefinition* Bg : Backgrounds)
+	{
+		ContentRegistry->RegisterMenuBackground(ModInfo.ModId, Bg);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters, %d professions, %d quests, %d npcs, %d backgrounds from mod %s"),
+		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), Professions.Num(), Quests.Num(), Npcs.Num(), Backgrounds.Num(), *ModInfo.ModId);
 
 	//UE_LOG(LogTemp, Warning, TEXT("SOF: Dev load from %s ? %d weapons, %d planets (mod %s)"),
 	//	*SearchRoot, Weapons.Num(), Planets.Num(), *ModInfo.ModId);
