@@ -10,6 +10,15 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 #include "Engine/StaticMeshActor.h"
+#include "Blueprint/UserWidget.h"
+#include "Engine/World.h"
+#include "CommonActivatableWidget.h"
+#include "CommonUIExtensions.h"
+#include "PrimaryGameLayout.h"
+
+#if WITH_EDITOR
+#include "Editor/EditorEngine.h"
+#endif
 
 #include "UI/SOFModManagerWidget.h"
 #include "UI/SOFCharacterSelectionWidget.h"
@@ -24,6 +33,7 @@
 
 #include "SOFCharacterSelectionSubsystem.h"
 #include "SOFProfessionSelectionSubsystem.h"
+
 
 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -56,6 +66,10 @@ void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void USOFUISubsystem::Deinitialize()
 {
     HideMainMenu();
+	HideCharacterSelectionMenu();
+	HideProfessionSelectionMenu();
+	HideModManagerMenu();
+
     FSOFMenuStyle::Shutdown();
     Super::Deinitialize();
 }
@@ -63,13 +77,9 @@ void USOFUISubsystem::Deinitialize()
 // === Main Menu ===
 void USOFUISubsystem::ShowMainMenu()
 {
-    if (MainMenuWidget.IsValid())
-    {
-        return;
-    }
+    if (MainMenuWidget.IsValid()) return;
 
-    LoadMenuBackgroundByType(ESOFMenuBackgroundType::FrontEnd, TEXT("/xGame/SOF/L_SOFFrontEnd"));
-
+    LoadMenuBackgroundByType(ESOFMenuBackgroundType::FrontEnd, TEXT("/Game/SOF/L_SOFFrontEnd"));
 
     // Statt B_Hero_Default spawnen:
     //ASOFPreviewCharacter* Preview = World->SpawnActor<ASOFPreviewCharacter>(...);
@@ -112,29 +122,7 @@ void USOFUISubsystem::ShowMainMenu()
     // Standard - Hintergrund
     //LoadMenuBackground(TEXT("/Game/SOF/L_SOFFrontEnd"));
 
-    // Hintergrund laden (falls vorhanden)
-    /*if (UGameInstance* GI = GetGameInstance())
-    {
-        if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
-        {
-            if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
-            {
-                if (USOFMenuBackgroundDefinition* Bg = Registry->FindMenuBackground(ESOFMenuBackgroundType::FrontEnd))
-                {
-                    if (!Bg->BackgroundLevel.IsNull())
-                    {
-                        FString Path = Bg->BackgroundLevel.ToSoftObjectPath().GetLongPackageName();
-                        LoadMenuBackground(Path);
-                    }
-                    else 
-                    {
-                        LoadMenuBackground(TEXT("/Game/SOF/L_SOFFrontEnd"));
-                        UE_LOG(LogTemp, Warning, TEXT("SOF: Menu background '%s' has no BackgroundLevel assigned"), *Bg->BackgroundId.ToString());
-					}   
-                }
-            }
-        }
-    }*/
+ 
 
     //if (USOFContentRegistry* Registry = ...)
     //{
@@ -142,7 +130,6 @@ void USOFUISubsystem::ShowMainMenu()
     //    LoadMenuBackground(ModBackgroundPath);
     //}
 
-   
 
     // Texture hier laden (jetzt ist die Engine bereit)
     UTexture2D* LogoTex = LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Menu/Art/T_UI_MapTile_NoIcon.T_UI_MapTile_NoIcon"));
@@ -151,30 +138,79 @@ void USOFUISubsystem::ShowMainMenu()
         UE_LOG(LogTemp, Warning, TEXT("SOF Logo not found"));
     }
 
+    // Main Menu
     MainMenuWidget = SNew(SSOFMainMenuWidget)
         .LogoTexture(LogoTex)
 
         .OnPlayClicked(FSimpleDelegate::CreateLambda([this]()
             { 
                 UE_LOG(LogTemp, Log, TEXT("Play clicked"));
+
+                HideMainMenu();
                 this->ShowCharacterSelectionMenu();
             }))
 
-        .OnOptionsClicked(FSimpleDelegate::CreateLambda([]() { UE_LOG(LogTemp, Log, TEXT("Options clicked")); }))
+        .OnOptionsClicked(FSimpleDelegate::CreateLambda([this]() 
+            { 
+                UE_LOG(LogTemp, Log, TEXT("Options clicked")); 
+                this->OpenLyraOptions();
+            }))
 
         .OnModManagerClicked(FSimpleDelegate::CreateLambda([this]()
             {
                 UE_LOG(LogTemp, Log, TEXT("Mod Manager clicked"));
+
+                HideMainMenu();
                 this->ShowModManagerMenu();
             }))
 
-        .OnCreditsClicked(FSimpleDelegate::CreateLambda([]() { UE_LOG(LogTemp, Log, TEXT("Credits clicked")); }))
-        .OnQuitClicked(FSimpleDelegate::CreateLambda([]() { FPlatformMisc::RequestExit(false); }));
+        .OnCreditsClicked(FSimpleDelegate::CreateLambda([]() 
+            { 
+                UE_LOG(LogTemp, Log, TEXT("Credits clicked")); 
+            }))
 
+        .OnQuitClicked(FSimpleDelegate::CreateLambda([]() 
+            { 
+#if WITH_EDITOR
+                // Im Editor nur PIE beenden
+                if (GEditor)
+                {
+                    GEditor->RequestEndPlayMap();
+                }
+#else
+                FPlatformMisc::RequestExit(false);
+#endif
+            }));
+
+	// Widget anzeigen
     if (GEngine && GEngine->GameViewport)
     {
-        GEngine->GameViewport->AddViewportWidgetContent(MainMenuWidget.ToSharedRef(), 100);
+        GEngine->GameViewport->AddViewportWidgetContent(MainMenuWidget.ToSharedRef(), -1000000);
     }
+
+
+    /*
+    APlayerController* PC2 = GetGameInstance()->GetFirstLocalPlayerController();
+    if (!PC2) return;
+
+    ULocalPlayer* LocalPlayer = PC2->GetLocalPlayer();
+    if (!LocalPlayer) return;
+
+    FString Path = ((UCommonActivatableWidget)MainMenuWidget)->GetClass()->GetPathName();
+
+    UClass* MainMenuClass = LoadClass<UCommonActivatableWidget>(
+        nullptr, TEXT("/Game/UI/W_SOFMainMenu.W_SOFMainMenu_C")); // dein Main Menu Widget
+
+    if (MainMenuClass)
+    {
+        UCommonUIExtensions::PushContentToLayer_ForPlayer(
+            LocalPlayer,
+            FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu")),
+            MainMenuClass
+        );
+    }*/
+
+
 
     // Input auf UI umstellen
     if (UGameInstance* GI = GetGameInstance())
@@ -201,61 +237,30 @@ void USOFUISubsystem::ShowMainMenu()
         //    PC->bShowMouseCursor = false;
         //}
 
-        // Kamera-Schwenk starten
-        CameraPanTime = 0.f;
-        if (UWorld* World = GetWorld())
-        {
-            World->GetTimerManager().SetTimer(
-                CameraTimerHandle,
-                this,
-                &USOFUISubsystem::UpdateMenuCamera,
-                0.016f, // ~60 FPS
-                true
-            );
-        }
-
-}
-
-// === Mod Manager Menu ===
-void USOFUISubsystem::ShowModManagerMenu()
-{
-    TArray<FSOFModEntry> DummyMods;
-    DummyMods.Add({ TEXT("SOFSoldierPrologMod.pak"), TEXT("C:/Mods/SOFSoldierPrologMod.pak"), true });
-    DummyMods.Add({ TEXT("QuestNPC_Rose.pak"), TEXT("C:/Mods/QuestNPC_Rose.pak"), true });
-    DummyMods.Add({ TEXT("ExampleTotalConversion.pak"), TEXT("C:/Mods/ExampleTotalConversion.pak"), false });
-
-    ModManagerWidget = SNew(SSOFModManagerWidget)
-        .InitialMods(DummyMods)
-        .OnClose(FSimpleDelegate::CreateLambda([this]()
-            {
-                CloseModManager();
-            }));
-
-    if (GEngine && GEngine->GameViewport)
+    // Kamera-Schwenk starten
+    CameraPanTime = 0.f;
+    if (UWorld* World = GetWorld())
     {
-        HideMainMenu();
-        GEngine->GameViewport->AddViewportWidgetContent(ModManagerWidget.ToSharedRef(), 200);
-    }
-}
-
-void USOFUISubsystem::CloseModManager()
-{
-    if (ModManagerWidget.IsValid() && GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->RemoveViewportWidgetContent(ModManagerWidget.ToSharedRef());
-        ModManagerWidget.Reset();
+        World->GetTimerManager().SetTimer(
+            CameraTimerHandle,
+            this,
+            &USOFUISubsystem::UpdateMenuCamera,
+            0.016f, // ~60 FPS
+            true
+        );
     }
 
-    ShowMainMenu();
 }
 
 // === Character Selection Menu ===
 void USOFUISubsystem::ShowCharacterSelectionMenu()
 {
-    LoadMenuBackgroundByType(ESOFMenuBackgroundType::CharacterSelection, TEXT("/xGame/SOF/L_SOFCharacterSelection"));
+    if (CharacterSelectionWidget.IsValid()) return;
+
+    LoadMenuBackgroundByType(ESOFMenuBackgroundType::CharacterSelection, TEXT("/Game/SOF/L_SOFCharacterSelection"));
 
     // Nach dem Anzeigen des Widgets die erste Preview spawnen
-    PreviewSelectedCharacter();
+    //PreviewSelectedCharacter();
 
     /*
     // Optional: Hintergrund aus dem Mod laden
@@ -282,11 +287,8 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
         }
 	}   */
 
-
-
-
+    // Characters
     TArray<FSOFCharacterEntry> Chars;
-
     if (UGameInstance* GI = GetGameInstance())
     {
         if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
@@ -310,26 +312,30 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
 
     if (Chars.Num() == 0)
     {
-        Chars.Add({ TEXT("Quinn"), FName("Quinn"), TEXT("Default test female Protagonist"), nullptr });
-        Chars.Add({ TEXT("Manny"), FName("Manny"), TEXT("Default test male Protagonist"), nullptr });
+        Chars.Add({ TEXT("Quinn"), FName("Quinn"), TEXT("Default female protagonist"), nullptr });
+        Chars.Add({ TEXT("Manny"), FName("Manny"), TEXT("Default male protagonist"), nullptr });
     }
 
-    // 1. Widget zuerst erzeugen und speichern
-    TSharedPtr<SSOFCharacterSelectionWidget> SelectionWidget = SNew(SSOFCharacterSelectionWidget)
+    // Characters List
+    CharacterSelectionWidget = SNew(SSOFCharacterSelectionWidget)
         .Characters(Chars);
 
-    // 2. Delegates danach setzen (jetzt ist SelectionWidget gültig)
-    SelectionWidget->OnBackDelegate = FSimpleDelegate::CreateLambda([this]()
-        {
-            ShowMainMenu();
-        });
+    // Back Button
+    CharacterSelectionWidget->OnBackDelegate = FSimpleDelegate::CreateLambda([this]()
+    {
+        // Widget schließen
+        HideCharacterSelectionMenu();
+
+		// Back to Main Menu
+        ShowMainMenu();
+    });
 
     // Continue Button
-    SelectionWidget->OnContinueDelegate = FSimpleDelegate::CreateLambda([this, SelectionWidget]()
+    CharacterSelectionWidget->OnContinueDelegate = FSimpleDelegate::CreateLambda([this]()
         {
-            if (!SelectionWidget.IsValid()) return;
+            if (!CharacterSelectionWidget.IsValid()) return;
 
-            const FName SelectedId = SelectionWidget->GetSelectedCharacterId();
+            const FName SelectedId = CharacterSelectionWidget->GetSelectedCharacterId();
             if (SelectedId.IsNone()) return;
 
             // Charakter speichern
@@ -342,27 +348,29 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
             }
 
             // Widget schließen
-            if (GEngine && GEngine->GameViewport)
-            {
-                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-            }
+            HideCharacterSelectionMenu();
 
             // Profession Selection öffnen
             ShowProfessionSelectionMenu();    
         });
 
+	// Widget anzeigen
     if (GEngine && GEngine->GameViewport)
     {
-        HideMainMenu();
-        GEngine->GameViewport->AddViewportWidgetContent(SelectionWidget.ToSharedRef(), 150);
+        //HideMainMenu();
+        GEngine->GameViewport->AddViewportWidgetContent(CharacterSelectionWidget.ToSharedRef(), 150);
     }
 }
 
 // === Profession Selection Menu ===
 void USOFUISubsystem::ShowProfessionSelectionMenu()
 {
-    TArray<FSOFProfessionEntry> Entries;
+    if (ProfessionSelectionWidget.IsValid()) return;
+    
+    LoadMenuBackgroundByType(ESOFMenuBackgroundType::ProfessionSelection, TEXT("/Game/SOF/L_SOFProfessionSelection"));
 
+    // Professions
+    TArray<FSOFProfessionEntry> Entries;
     if (UGameInstance* GI = GetGameInstance())
     {
         if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
@@ -389,83 +397,65 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
         Entries.Add({ TEXT("Soldier"), FName("Soldier"), TEXT("Frontline combat specialist"), nullptr });
     }
 
-    TSharedPtr<SSOFProfessionSelectionWidget> SelectionWidget = SNew(SSOFProfessionSelectionWidget)
+    // Professions List
+    ProfessionSelectionWidget = SNew(SSOFProfessionSelectionWidget)
         .Professions(Entries);
 
     // Back Button
-    SelectionWidget->OnBackDelegate = FSimpleDelegate::CreateLambda([this, SelectionWidget]()
-        {
-            // Widget schließen
-            if (GEngine && GEngine->GameViewport)
-            {
-                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-            }
+    ProfessionSelectionWidget->OnBackDelegate = FSimpleDelegate::CreateLambda([this]()
+    {
+        // Widget schließen
+        HideProfessionSelectionMenu();
 
-			// Back to Character Selection
-            ShowCharacterSelectionMenu();
-        });
+		// Back to Character Selection
+        ShowCharacterSelectionMenu();
+    });
 
 	// Continue Button
-    SelectionWidget->OnContinueDelegate = FSimpleDelegate::CreateLambda([this, SelectionWidget]()
+    ProfessionSelectionWidget->OnContinueDelegate = FSimpleDelegate::CreateLambda([this]()
+    {
+        if (!ProfessionSelectionWidget.IsValid()) return;
+
+        const FName SelectedId = ProfessionSelectionWidget->GetSelectedProfessionId();
+        if (SelectedId.IsNone()) return;
+
+		// Profession speichern
+        if (UGameInstance* GI = GetGameInstance())
         {
-            if (!SelectionWidget.IsValid()) return;
-
-            const FName SelectedId = SelectionWidget->GetSelectedProfessionId();
-            if (SelectedId.IsNone()) return;
-
-            if (UGameInstance* GI = GetGameInstance())
+            if (USOFProfessionSelectionSubsystem* Selection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>())
             {
-                if (USOFProfessionSelectionSubsystem* Selection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>())
+                Selection->SelectProfession(SelectedId);
+            }
+        }
+
+        // Widget schließen
+        HideProfessionSelectionMenu();
+
+        // Weiter zum Level-Start 
+        // --> (wird in der Bridge über OnProfessionSelected abgefangen)
+            
+        // Input auf UI umstellen
+        /*if (UGameInstance* GI = GetGameInstance())
+        {
+            if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+            {
+                FInputModeUIOnly InputMode;
+                InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::LockAlways); // oder LockOnCapture
+                PC->SetInputMode(InputMode);
+                PC->bShowMouseCursor = false;
+
+                if (APawn* Pawn = PC->GetPawn())
                 {
-                    Selection->SelectProfession(SelectedId);
+                    Pawn->EnableInput(PC);
                 }
             }
+        }*/
+    });
 
-            if (GEngine && GEngine->GameViewport)
-            {
-                GEngine->GameViewport->RemoveViewportWidgetContent(SelectionWidget.ToSharedRef());
-            }
-
-            // Weiter zum Level-Start (wird in der Bridge über OnProfessionSelected abgefangen)
-            // Input auf UI umstellen
-            /*if (UGameInstance* GI = GetGameInstance())
-            {
-                if (APlayerController* PC = GI->GetFirstLocalPlayerController())
-                {
-                    FInputModeUIOnly InputMode;
-                    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::LockAlways); // oder LockOnCapture
-                    PC->SetInputMode(InputMode);
-                    PC->bShowMouseCursor = false;
-
-                    if (APawn* Pawn = PC->GetPawn())
-                    {
-                        Pawn->EnableInput(PC);
-                    }
-                }
-            }*/
-
-
-        });
-
+	// Widget anzeigen
     if (GEngine && GEngine->GameViewport)
     {
-        GEngine->GameViewport->AddViewportWidgetContent(SelectionWidget.ToSharedRef(), 150);
-    }
-}
-
-// === Hide Main Menu ===
-void USOFUISubsystem::HideMainMenu()
-{
-    // Timer stoppen
-    if (UWorld* World = GetWorld())
-    {
-        World->GetTimerManager().ClearTimer(CameraTimerHandle);
-    }
-
-    if (MainMenuWidget.IsValid() && GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->RemoveViewportWidgetContent(MainMenuWidget.ToSharedRef());
-        MainMenuWidget.Reset();
+        GEngine->GameViewport->AddViewportWidgetContent(ProfessionSelectionWidget.ToSharedRef(), 150);
     }
 }
 
@@ -584,10 +574,7 @@ void USOFUISubsystem::LoadMenuBackground(const FString& LevelPath)
 
 void USOFUISubsystem::UnloadMenuBackground()
 {
-    if (!CurrentMenuBackground)
-    {
-        return;
-    }
+    if (!CurrentMenuBackground) return;
 
     CurrentMenuBackground->SetShouldBeVisible(false);
     CurrentMenuBackground->SetShouldBeLoaded(false);
@@ -1015,4 +1002,176 @@ void USOFUISubsystem::PreviewSelectedCharacter()
             UE_LOG(LogTemp, Error, TEXT("SOF Preview: SpawnActor returned null"));
         }*/
     }
+}
+
+// === Hide ===
+void USOFUISubsystem::HideMainMenu()
+{
+    // Timer stoppen
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().ClearTimer(CameraTimerHandle);
+    }
+
+    UnloadMenuBackground();
+
+    if (MainMenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+    {
+        GEngine->GameViewport->RemoveViewportWidgetContent(MainMenuWidget.ToSharedRef());
+        MainMenuWidget.Reset();
+    }
+}
+
+void USOFUISubsystem::HideCharacterSelectionMenu()
+{
+    UnloadMenuBackground();
+
+    if (CharacterSelectionWidget.IsValid() && GEngine && GEngine->GameViewport)
+    {
+        GEngine->GameViewport->RemoveViewportWidgetContent(CharacterSelectionWidget.ToSharedRef());
+        CharacterSelectionWidget.Reset();
+    }
+}
+
+void USOFUISubsystem::HideProfessionSelectionMenu()
+{
+    UnloadMenuBackground();
+
+    if (ProfessionSelectionWidget.IsValid() && GEngine && GEngine->GameViewport)
+    {
+        GEngine->GameViewport->RemoveViewportWidgetContent(ProfessionSelectionWidget.ToSharedRef());
+        ProfessionSelectionWidget.Reset();
+    }
+}
+
+void USOFUISubsystem::HideModManagerMenu()
+{
+    UnloadMenuBackground();
+
+    if (ModManagerWidget.IsValid() && GEngine && GEngine->GameViewport)
+    {
+        GEngine->GameViewport->RemoveViewportWidgetContent(ModManagerWidget.ToSharedRef());
+        ModManagerWidget.Reset();
+    }
+}
+
+// === Mod Manager Menu ===
+void USOFUISubsystem::ShowModManagerMenu()
+{
+    TArray<FSOFModEntry> DummyMods;
+    DummyMods.Add({ TEXT("SOFSoldierPrologMod.pak"), TEXT("C:/Mods/SOFSoldierPrologMod.pak"), true });
+    DummyMods.Add({ TEXT("QuestNPC_Rose.pak"), TEXT("C:/Mods/QuestNPC_Rose.pak"), true });
+    DummyMods.Add({ TEXT("ExampleTotalConversion.pak"), TEXT("C:/Mods/ExampleTotalConversion.pak"), false });
+
+    ModManagerWidget = SNew(SSOFModManagerWidget)
+        .InitialMods(DummyMods)
+        .OnClose(FSimpleDelegate::CreateLambda([this]()
+            {
+                CloseModManager();
+            }));
+
+    if (GEngine && GEngine->GameViewport)
+    {
+        HideMainMenu();
+        GEngine->GameViewport->AddViewportWidgetContent(ModManagerWidget.ToSharedRef(), 200);
+    }
+}
+
+void USOFUISubsystem::CloseModManager()
+{
+    if (ModManagerWidget.IsValid() && GEngine && GEngine->GameViewport)
+    {
+        GEngine->GameViewport->RemoveViewportWidgetContent(ModManagerWidget.ToSharedRef());
+        ModManagerWidget.Reset();
+    }
+
+    ShowMainMenu();
+}
+
+// Options Menu (Lyra Settings Screen)
+void USOFUISubsystem::OpenLyraOptions()
+{
+    APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController();
+    if (!PC) return;
+
+    ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
+    if (!LocalPlayer) return;
+
+    // Lyra Settings Class
+    UClass* SettingsClass = LoadClass<UCommonActivatableWidget>(
+        nullptr, TEXT("/Game/UI/Settings/W_LyraSettingScreen.W_LyraSettingScreen_C"));
+
+    if (SettingsClass)
+    {
+        // Korrekt in den Stack pushen
+        UCommonUIExtensions::PushContentToLayer_ForPlayer(
+            LocalPlayer,
+            FGameplayTag::RequestGameplayTag(FName("UI.Layer.Modal")),
+            SettingsClass
+        );
+
+        //HideMainMenu();
+    }
+
+
+
+
+    /*
+    UWorld* World = GetWorld();
+    if (!World) return;
+
+    APlayerController* PC = World->GetFirstPlayerController();
+    if (!PC) return;
+
+    // Pfad zum Lyra Settings Widget (anpassen falls nötig)
+    TSubclassOf<UUserWidget> SettingsClass = LoadClass<UUserWidget>(
+        nullptr,
+        TEXT("/Game/UI/Settings/W_LyraSettingScreen.W_LyraSettingScreen_C")
+    );
+
+    if (!SettingsClass)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SOF: Lyra Settings widget not found"));
+        return;
+    }
+
+    UUserWidget* SettingsWidget = CreateWidget<UUserWidget>(PC, SettingsClass);
+    if (SettingsWidget)
+    {
+        SettingsWidget->AddToViewport(300);
+        UE_LOG(LogTemp, Log, TEXT("SOF: Opened Lyra Options"));
+
+        // Auf Deactivated hooken
+        if (UCommonActivatableWidget* Activatable = Cast<UCommonActivatableWidget>(SettingsWidget))
+        {
+            Activatable->OnDeactivated().AddUObject(this, &USOFUISubsystem::OnLyraSettingsDeactivated);
+        }
+    }*/
+
+
+    /*// Zum Schließen (z.B. eigener Back-Button oder ESC)
+if (CurrentSettingsWidget)
+{
+	CurrentSettingsWidget->RemoveFromParent();
+	CurrentSettingsWidget = nullptr;
+}*/
+
+    /*
+    if (ULyraUIManagerSubsystem * UIManager = GetGameInstance()->GetSubsystem<ULyraUIManagerSubsystem>())
+    {
+        TSubclassOf<UCommonActivatableWidget> SettingsClass = LoadClass<UCommonActivatableWidget>(
+            nullptr, TEXT("/Game/UI/Settings/W_LyraSettingScreen.W_LyraSettingScreen_C"));
+
+        if (SettingsClass)
+        {
+            UIManager->PushWidgetToLayer(SettingsClass);
+        }
+    }*/
+}
+void USOFUISubsystem::OnLyraSettingsDeactivated()
+{
+    UE_LOG(LogTemp, Log, TEXT("SOF: Lyra Settings closed"));
+
+    // Hier Main Menu wieder öffnen
+    ShowMainMenu();
 }

@@ -16,7 +16,12 @@ public class SpaceOperaFramework : ModuleRules
             "PakFile",
             "Json",
             "JsonUtilities",
-            "AssetRegistry"
+            "AssetRegistry",
+            "UnrealEd",
+            "UMG",
+            "CommonUI",
+            "CommonGame",
+            "GameplayTags"
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]

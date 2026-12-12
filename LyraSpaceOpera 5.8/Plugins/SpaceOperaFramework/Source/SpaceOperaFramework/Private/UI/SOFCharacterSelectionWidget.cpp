@@ -13,6 +13,8 @@
 #include <SOFCharacterSelectionSubsystem.h>
 #include <UI/SOFProfessionSelectionWidget.h>
 
+#include "UI/SOFButton.h"
+
 void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
 {
     Characters = InArgs._Characters;
@@ -23,17 +25,15 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
         [
             SNew(SOverlay)
 
-                + SOverlay::Slot()
+				// Linkes Panel
+                + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(40, 0, 0, 0)
                 [
                     SNew(SImage)
                         .Image(FCoreStyle::Get().GetBrush("WhiteBrush"))
-                        .ColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.15f))
+                        .ColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.15f)) // Transparenz
                 ]
 
-                + SOverlay::Slot()
-                .HAlign(HAlign_Left)
-                .VAlign(VAlign_Center)
-                .Padding(40.f, 0.f)
+                + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(40.f, 0.f)
                 [
                     SNew(SBox)
                         .WidthOverride(360.f)
@@ -47,6 +47,7 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
 
                                         + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
                                         [
+											// Überschrift
                                             SNew(STextBlock)
                                                 .Text(FText::FromString("Select Character"))
                                                 .Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
@@ -55,6 +56,7 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
 
                                         + SVerticalBox::Slot().FillHeight(1.f)
                                         [
+											// Liste der Charaktere
                                             SNew(SScrollBox)
                                                 + SScrollBox::Slot()
                                                 [
@@ -64,6 +66,7 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
 
                                     + SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 4)
                                         [
+											// Ausgewählter Charakter Name
                                             SAssignNew(SelectedNameText, STextBlock)
                                                 .Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
                                                 .ColorAndOpacity(FLinearColor::White)
@@ -72,8 +75,9 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
 
                                         + SVerticalBox::Slot().AutoHeight()
                                         [
+											// Ausgewählter Charakter Beschreibung
                                             SAssignNew(SelectedDescriptionText, STextBlock)
-                                                .Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
+                                                .Font(FCoreStyle::GetDefaultFontStyle("Regular", 18))
                                                 .ColorAndOpacity(FLinearColor(0.75f, 0.8f, 0.85f))
                                                 .AutoWrapText(true)
                                         ]
@@ -81,10 +85,9 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
                         ]
                 ]
 
-            + SOverlay::Slot()
-                .HAlign(HAlign_Center)
-                .VAlign(VAlign_Center)
+            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
                 [
+					// Ausgewähltes Portrait
                     SNew(SBox)
                         .WidthOverride(280.f)
                         .HeightOverride(360.f)
@@ -94,30 +97,28 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
                         ]
                 ]
 
-            + SOverlay::Slot()
-                .HAlign(HAlign_Right)
-                .VAlign(VAlign_Bottom)
-                .Padding(0.f, 0.f, 40.f, 30.f)
+			// Buttons unten rechts
+            + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 40.f, 40.f)
                 [
                     SNew(SHorizontalBox)
                         + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
                         [
-                            SNew(SButton)
-                                .ContentPadding(FMargin(24, 10))
-                                .Text(FText::FromString("BACK"))
+                            SNew(SSOFButton)
+                                .Text(FText::FromString(TEXT("BACK")))
                                 .OnClicked(this, &SSOFCharacterSelectionWidget::OnBackClicked)
                         ]
                         + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
                         [
-                            SNew(SButton)
-                                .ContentPadding(FMargin(24, 10))
-                                .Text(FText::FromString("CONTINUE"))
+                            SNew(SSOFButton)
+                                .Text(FText::FromString(TEXT("CONTINUE")))
                                 .OnClicked(this, &SSOFCharacterSelectionWidget::OnContinueClicked)
                         ]
                 ]
         ];
 
     RebuildList();
+
+    // Default Auswahl
     if (Characters.Num() > 0)
     {
         SelectCharacter(0);
@@ -132,13 +133,33 @@ void SSOFCharacterSelectionWidget::RebuildList()
 
     for (int32 i = 0; i < Characters.Num(); ++i)
     {
-        CharacterListBox->AddSlot()
-            .AutoHeight()
-            .Padding(0, 4)
+        const bool bSelected = (i == SelectedIndex);
+
+        CharacterListBox->AddSlot().AutoHeight().Padding(0, 3)
+            [
+            SNew(SSOFButton)
+                .Text(FText::FromString(Characters[i].DisplayName.ToUpper()))
+                .OnClicked_Lambda([this, i]()
+                    {
+                        SelectCharacter(i);
+                        return FReply::Handled();
+                    })
+                .bPrimary(bSelected)
+            ];
+    }
+
+    /*
+    if (!CharacterListBox.IsValid()) return;
+
+    CharacterListBox->ClearChildren();
+
+    for (int32 i = 0; i < Characters.Num(); ++i)
+    {
+        CharacterListBox->AddSlot().AutoHeight().Padding(0, 4)
             [
                 MakeCharacterButton(i)
             ];
-    }
+    }*/
 }
 
 TSharedRef<SWidget> SSOFCharacterSelectionWidget::MakeCharacterButton(int32 Index)

@@ -18,13 +18,13 @@ void SSOFButton::Construct(const FArguments& InArgs)
 			SNew(SButton)
 				.ButtonStyle(ButtonStyle)
 				.OnClicked(this, &SSOFButton::OnButtonClicked)
-				.ContentPadding(FMargin(20, 6))
+				.ContentPadding(FMargin(24, 10))
 				[
 					SNew(STextBlock)
 						.Text(InArgs._Text)
 						.Justification(ETextJustify::Center)
 						.ColorAndOpacity(FLinearColor::White)
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
 				]
 		];
 }

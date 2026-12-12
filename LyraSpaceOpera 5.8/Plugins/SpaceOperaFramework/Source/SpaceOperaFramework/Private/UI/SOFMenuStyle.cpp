@@ -100,6 +100,14 @@ void FSOFMenuStyle::Create()
 {
     SOFStyleInstance = MakeShareable(new FSlateStyleSet(GetSOFStyleSetName()));
 
+    // Text
+    SOFStyleInstance->Set("SOF.MenuButtonText", FTextBlockStyle()
+        .SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 16))
+        .SetColorAndOpacity(FLinearColor(0.85f, 0.95f, 1.f))
+        .SetShadowOffset(FVector2D(0.f, 1.f))
+        .SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.5f))
+    );
+
     // Normaler Button
     FButtonStyle ButtonStyle = FButtonStyle()
         .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.12f, 0.28f, 0.48f, 0.65f), 10.0f))
@@ -110,27 +118,18 @@ void FSOFMenuStyle::Create()
         .SetNormalPadding(FMargin(0.f))
         .SetPressedPadding(FMargin(0.f));
 
-
-    SOFStyleInstance->Set("SOF.MenuButtonText", FTextBlockStyle()
-        .SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 16))
-        .SetColorAndOpacity(FLinearColor(0.85f, 0.95f, 1.f))
-        .SetShadowOffset(FVector2D(0.f, 1.f))
-        .SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.5f))
-    );
-
     SOFStyleInstance->Set("SOFButton", ButtonStyle);
 
     // Primary Button
     FButtonStyle PrimaryButtonStyle = FButtonStyle()
-        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.12f, 0.28f, 0.48f, 0.65f), 10.0f))
-        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(0.30f, 0.65f, 1.00f, 0.85f), 10.0f))
-        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.08f, 0.22f, 0.40f, 0.95f), 10.0f))
+        .SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.20f, 0.50f, 0.85f, 0.90f), 10.0f))
+        .SetHovered(FSlateRoundedBoxBrush(FLinearColor(0.35f, 0.70f, 1.00f, 0.95f), 10.0f))
+        .SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.15f, 0.40f, 0.70f, 1.00f), 10.0f))
         //.SetNormalPadding(FMargin(16, 8))
         //.SetPressedPadding(FMargin(16, 9, 16, 7));
         .SetNormalPadding(FMargin(0.f))
         .SetPressedPadding(FMargin(0.f));
      
-
     SOFStyleInstance->Set("SOFButtonPrimary", PrimaryButtonStyle);
 
     // Panel

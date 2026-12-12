@@ -2,11 +2,15 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Engine/LevelStreamingDynamic.h"
+//#include <CommonActivatableWidget.h>
 
 #include "DATA/SOFMenuBackgroundDefinition.h"
 #include "SOFModManager.h"
 
 #include "UI/SOFModManagerWidget.h"
+#include "UI/SOFCharacterSelectionWidget.h"
+#include "UI/SOFProfessionSelectionWidget.h"
+
 #include "SOFUISubsystem.generated.h"
 
 class SSOFMainMenuWidget;
@@ -22,12 +26,15 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "SOF|UI")
     void ShowMainMenu();
-    void ShowModManagerMenu();
     void ShowCharacterSelectionMenu();
     void ShowProfessionSelectionMenu();
+    void ShowModManagerMenu();
 
     UFUNCTION(BlueprintCallable, Category = "SOF|UI")
     void HideMainMenu();
+	void HideCharacterSelectionMenu();
+	void HideProfessionSelectionMenu();
+	void HideModManagerMenu();
 
     void OpenModManager();
     void CloseModManager();
@@ -44,6 +51,12 @@ public:
 
     UFUNCTION()
     void OnBackgroundLevelShown();
+
+    UFUNCTION(BlueprintCallable, Category = "SOF|UI")
+    void OpenLyraOptions();
+
+    UFUNCTION()
+    void OnLyraSettingsDeactivated();
 
     UFUNCTION()
     void UpdateMenuCamera();
@@ -65,6 +78,9 @@ public:
 
 private:
     TSharedPtr<SSOFMainMenuWidget> MainMenuWidget;
+    //UCommonActivatableWidget* MainMenuWidget;
+    TSharedPtr<SSOFCharacterSelectionWidget> CharacterSelectionWidget;
+    TSharedPtr<SSOFProfessionSelectionWidget> ProfessionSelectionWidget;
     TSharedPtr<SSOFModManagerWidget> ModManagerWidget;
 
     FTimerHandle CameraTimerHandle;
