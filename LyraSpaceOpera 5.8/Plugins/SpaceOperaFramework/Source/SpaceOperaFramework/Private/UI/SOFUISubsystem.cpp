@@ -15,6 +15,8 @@
 #include "CommonActivatableWidget.h"
 #include "CommonUIExtensions.h"
 #include "PrimaryGameLayout.h"
+#include <EngineMinimal.h>
+#include <GameUIManagerSubsystem.h>
 
 #if WITH_EDITOR
 #include "Editor/EditorEngine.h"
@@ -34,8 +36,7 @@
 #include "SOFCharacterSelectionSubsystem.h"
 #include "SOFProfessionSelectionSubsystem.h"
 
-
-
+// 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
@@ -77,7 +78,9 @@ void USOFUISubsystem::Deinitialize()
 // === Main Menu ===
 void USOFUISubsystem::ShowMainMenu()
 {
-    if (MainMenuWidget.IsValid()) return;
+    //if (MainMenuWidget.IsValid()) return;
+    //if (MainMenuWidget && MainMenuWidget->IsActivated()) return;
+    if (MainMenuWrapper && MainMenuWrapper->IsActivated()) return;
 
     LoadMenuBackgroundByType(ESOFMenuBackgroundType::FrontEnd, TEXT("/Game/SOF/L_SOFFrontEnd"));
 
@@ -139,7 +142,7 @@ void USOFUISubsystem::ShowMainMenu()
     }
 
     // Main Menu
-    MainMenuWidget = SNew(SSOFMainMenuWidget)
+    /*MainMenuWidget = SNew(SSOFMainMenuWidget)
         .LogoTexture(LogoTex)
 
         .OnPlayClicked(FSimpleDelegate::CreateLambda([this]()
@@ -180,13 +183,52 @@ void USOFUISubsystem::ShowMainMenu()
 #else
                 FPlatformMisc::RequestExit(false);
 #endif
-            }));
+            }));*/
 
 	// Widget anzeigen
-    if (GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->AddViewportWidgetContent(MainMenuWidget.ToSharedRef(), -1000000);
-    }
+    //if (GEngine && GEngine->GameViewport)
+    //{
+    //    GEngine->GameViewport->AddViewportWidgetContent(MainMenuWidget.ToSharedRef(), -1000000);
+    //}
+
+  
+    // Generic Wrapper Version
+    MainMenuWidget = SNew(SSOFMainMenuWidget)
+        .LogoTexture(LogoTex)
+        .OnPlayClicked(FSimpleDelegate::CreateLambda([this]()
+            {
+                HideMainMenu();
+                ShowCharacterSelectionMenu();
+            }))
+        .OnOptionsClicked(FSimpleDelegate::CreateLambda([this]()
+            {
+                OpenLyraOptions();
+            }))
+        .OnModManagerClicked(FSimpleDelegate::CreateLambda([this]()
+            {
+                HideMainMenu();
+                ShowModManagerMenu();
+            }))
+        .OnCreditsClicked(FSimpleDelegate::CreateLambda([]()
+            {
+                UE_LOG(LogTemp, Log, TEXT("SOF: Credits clicked"));
+            }))
+        .OnQuitClicked(FSimpleDelegate::CreateLambda([this]()
+            {
+                if (UGameInstance* GameInst = GetGameInstance())
+                {
+                    if (APlayerController* Controller = GameInst->GetFirstLocalPlayerController())
+                    {
+                        UKismetSystemLibrary::QuitGame(this, Controller, EQuitPreference::Quit, false);
+                        return;
+                    }
+                }
+                FGenericPlatformMisc::RequestExit(false);
+            }));
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, MainMenuWidget.ToSharedRef(), MainMenuWrapper);
+
 
 
     /*
@@ -196,7 +238,7 @@ void USOFUISubsystem::ShowMainMenu()
     ULocalPlayer* LocalPlayer = PC2->GetLocalPlayer();
     if (!LocalPlayer) return;
 
-    FString Path = ((UCommonActivatableWidget)MainMenuWidget)->GetClass()->GetPathName();
+    FString Path = MainMenuWidget->GetClass()->GetPathName();
 
     UClass* MainMenuClass = LoadClass<UCommonActivatableWidget>(
         nullptr, TEXT("/Game/UI/W_SOFMainMenu.W_SOFMainMenu_C")); // dein Main Menu Widget
@@ -211,16 +253,76 @@ void USOFUISubsystem::ShowMainMenu()
     }*/
 
 
+    /*
+    UGameInstance* GI = GetGameInstance();
+    if (!GI) return;
+
+    APlayerController* PC = GI->GetFirstLocalPlayerController();
+    if (!PC) return;
+
+    ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
+    if (!LocalPlayer) return;
+
+    UCommonActivatableWidget* PushedWidget = UCommonUIExtensions::PushContentToLayer_ForPlayer(
+        LocalPlayer,
+        FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu")),
+        USOFMainMenuWrapper::StaticClass()
+    );
+
+    USOFMainMenuWrapper* MenuWrapper = Cast<USOFMainMenuWrapper>(PushedWidget);
+    if (!MenuWrapper) return;
+
+    MenuWrapper->Configure(
+        LogoTex,
+        FSimpleDelegate::CreateLambda([this]()
+            {
+                HideMainMenu();
+                ShowCharacterSelectionMenu();
+            }),
+        FSimpleDelegate::CreateLambda([this]()
+            {
+                OpenLyraOptions();
+            }),
+        FSimpleDelegate::CreateLambda([this]()
+            {
+                HideMainMenu();
+                ShowModManagerMenu();
+            }),
+        FSimpleDelegate::CreateLambda([]()
+            {
+                UE_LOG(LogTemp, Log, TEXT("SOF: Credits clicked"));
+            }),
+        FSimpleDelegate::CreateLambda([this]()
+            {
+                if (UGameInstance* GameInst = GetGameInstance())
+                {
+                    if (APlayerController* Controller = GameInst->GetFirstLocalPlayerController())
+                    {
+                        UKismetSystemLibrary::QuitGame(this, Controller, EQuitPreference::Quit, false);
+                        return;
+                    }
+                }
+                FGenericPlatformMisc::RequestExit(false);
+            })
+    );
+
+    MainMenuWidget = MenuWrapper;
+    */
+
+
+
+
+
 
     // Input auf UI umstellen
-    if (UGameInstance* GI = GetGameInstance())
+    if (UGameInstance* GI2 = GetGameInstance())
     {
-        if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+        if (APlayerController* PC2 = GI2->GetFirstLocalPlayerController())
         {
             FInputModeUIOnly InputMode;
             InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-            PC->SetInputMode(InputMode);
-            PC->bShowMouseCursor = true;
+            PC2->SetInputMode(InputMode);
+            PC2->bShowMouseCursor = true;
         }
     }
 
@@ -255,7 +357,14 @@ void USOFUISubsystem::ShowMainMenu()
 // === Character Selection Menu ===
 void USOFUISubsystem::ShowCharacterSelectionMenu()
 {
-    if (CharacterSelectionWidget.IsValid()) return;
+    //if (CharacterSelectionWidget.IsValid()) return;
+    if (!CharacterSelectionWidget.IsValid())
+    {
+        CharacterSelectionWidget = SNew(SSOFCharacterSelectionWidget);
+    }
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, CharacterSelectionWidget.ToSharedRef(), CharacterSelectionWrapper);
 
     LoadMenuBackgroundByType(ESOFMenuBackgroundType::CharacterSelection, TEXT("/Game/SOF/L_SOFCharacterSelection"));
 
@@ -365,8 +474,16 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
 // === Profession Selection Menu ===
 void USOFUISubsystem::ShowProfessionSelectionMenu()
 {
-    if (ProfessionSelectionWidget.IsValid()) return;
+    //if (ProfessionSelectionWidget.IsValid()) return;
     
+    if(!ProfessionSelectionWidget.IsValid())
+    {
+        ProfessionSelectionWidget = SNew(SSOFProfessionSelectionWidget);
+    }
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, ProfessionSelectionWidget.ToSharedRef(), ProfessionSelectionWrapper);
+
     LoadMenuBackgroundByType(ESOFMenuBackgroundType::ProfessionSelection, TEXT("/Game/SOF/L_SOFProfessionSelection"));
 
     // Professions
@@ -1015,33 +1132,44 @@ void USOFUISubsystem::HideMainMenu()
 
     UnloadMenuBackground();
 
-    if (MainMenuWidget.IsValid() && GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->RemoveViewportWidgetContent(MainMenuWidget.ToSharedRef());
-        MainMenuWidget.Reset();
-    }
+    //if (MainMenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+    //if (MainMenuWidget && MainMenuWidget->IsActivated() && GEngine && GEngine->GameViewport)
+    //{
+    //    GEngine->GameViewport->RemoveViewportWidgetContent(MainMenuWidget.ToSharedRef());
+    //    MainMenuWidget.Reset();
+    //}
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    RemoveSlateFromLayer(MenuLayer, MainMenuWrapper);
+    MainMenuWidget.Reset();
 }
 
 void USOFUISubsystem::HideCharacterSelectionMenu()
 {
     UnloadMenuBackground();
 
-    if (CharacterSelectionWidget.IsValid() && GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->RemoveViewportWidgetContent(CharacterSelectionWidget.ToSharedRef());
-        CharacterSelectionWidget.Reset();
-    }
+    //if (CharacterSelectionWidget.IsValid() && GEngine && GEngine->GameViewport)
+    //{
+    //    GEngine->GameViewport->RemoveViewportWidgetContent(CharacterSelectionWidget.ToSharedRef());
+    //    CharacterSelectionWidget.Reset();
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    RemoveSlateFromLayer(MenuLayer, CharacterSelectionWrapper);
+    CharacterSelectionWidget.Reset();
 }
 
 void USOFUISubsystem::HideProfessionSelectionMenu()
 {
     UnloadMenuBackground();
 
-    if (ProfessionSelectionWidget.IsValid() && GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->RemoveViewportWidgetContent(ProfessionSelectionWidget.ToSharedRef());
-        ProfessionSelectionWidget.Reset();
-    }
+    //if (ProfessionSelectionWidget.IsValid() && GEngine && GEngine->GameViewport)
+    //{
+    //    GEngine->GameViewport->RemoveViewportWidgetContent(ProfessionSelectionWidget.ToSharedRef());
+    //    ProfessionSelectionWidget.Reset();
+    //}
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    RemoveSlateFromLayer(MenuLayer, ProfessionSelectionWrapper);
+    ProfessionSelectionWidget.Reset();
 }
 
 void USOFUISubsystem::HideModManagerMenu()
@@ -1053,11 +1181,20 @@ void USOFUISubsystem::HideModManagerMenu()
         GEngine->GameViewport->RemoveViewportWidgetContent(ModManagerWidget.ToSharedRef());
         ModManagerWidget.Reset();
     }
+
+    //const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    //RemoveSlateFromLayer(MenuLayer, ModManagerWrapper);
+    //ModManagerSlateWidget.Reset();
 }
 
 // === Mod Manager Menu ===
 void USOFUISubsystem::ShowModManagerMenu()
 {
+    //if (!ModManagerSlateWidget.IsValid())
+    //{
+    //    ModManagerSlateWidget = SNew(SSOFModManagerWidget);
+    //}
+
     TArray<FSOFModEntry> DummyMods;
     DummyMods.Add({ TEXT("SOFSoldierPrologMod.pak"), TEXT("C:/Mods/SOFSoldierPrologMod.pak"), true });
     DummyMods.Add({ TEXT("QuestNPC_Rose.pak"), TEXT("C:/Mods/QuestNPC_Rose.pak"), true });
@@ -1091,6 +1228,57 @@ void USOFUISubsystem::CloseModManager()
 // Options Menu (Lyra Settings Screen)
 void USOFUISubsystem::OpenLyraOptions()
 {
+    // Hauptmenü vorübergehend aus dem Layer nehmen, damit Lyras Modal/Menu-Stack
+    // ungestört Eingaben und Fokus übernimmt (parallel im selben System).
+    HideMainMenu();
+
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return;
+    }
+
+    APlayerController* PC = GI->GetFirstLocalPlayerController();
+    if (!PC)
+    {
+        return;
+    }
+
+    ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
+    if (!LocalPlayer)
+    {
+        return;
+    }
+
+    // Passe den Klassenpfad an das Lyra-Settings-Widget deines Projekts an, z. B.:
+    // /Game/UI/Settings/W_LyraSettingScreen.W_LyraSettingScreen_C
+    TSubclassOf<UCommonActivatableWidget> SettingsClass = LoadClass<UCommonActivatableWidget>(
+        nullptr, TEXT("/Game/UI/Settings/W_LyraSettingScreen.W_LyraSettingScreen_C"));
+
+    if (!SettingsClass)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SOF: Lyra settings widget class not found, reopening MainMenu"));
+        ShowMainMenu();
+        return;
+    }
+
+    UCommonActivatableWidgetStack* MenuStack = GetLayerStack(FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu")));
+    if (!MenuStack)
+    {
+        ShowMainMenu();
+        return;
+    }
+
+    UCommonActivatableWidget* SettingsWidget = MenuStack->AddWidget<UCommonActivatableWidget>(SettingsClass);
+    if (SettingsWidget)
+    {
+        SettingsWidget->OnDeactivated().AddUObject(this, &USOFUISubsystem::OnLyraSettingsDeactivated);
+    }
+
+
+
+
+    /*
     APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController();
     if (!PC) return;
 
@@ -1111,7 +1299,7 @@ void USOFUISubsystem::OpenLyraOptions()
         );
 
         //HideMainMenu();
-    }
+    }*/
 
 
 
@@ -1174,4 +1362,226 @@ void USOFUISubsystem::OnLyraSettingsDeactivated()
 
     // Hier Main Menu wieder öffnen
     ShowMainMenu();
+}
+
+// === MainMenuWrapper ===
+/*
+void USOFMainMenuWrapper::Construct(const FArguments& InArgs)
+{
+    if (InArgs._LogoTexture)
+    {
+        LogoBrush = MakeShared<FSlateBrush>();
+        LogoBrush->SetResourceObject(InArgs._LogoTexture);
+        LogoBrush->ImageSize = FVector2D(
+            InArgs._LogoTexture->GetSizeX(),
+            InArgs._LogoTexture->GetSizeY()
+        );
+    }
+
+    TSharedRef<SVerticalBox> MenuList = SNew(SVerticalBox);
+
+    auto AddMenuButton = [&MenuList](const FText& Label, const FSimpleDelegate& OnClicked)
+        {
+            MenuList->AddSlot()
+                .AutoHeight()
+                .Padding(0.f, 6.f)
+                [
+                    SNew(SBox)
+                        .WidthOverride(280.f)
+                        .HeightOverride(48.f)
+                        [
+                            SNew(SButton)
+                                .HAlign(HAlign_Center)
+                                .VAlign(VAlign_Center)
+                                .OnClicked_Lambda([OnClicked]() -> FReply
+                                    {
+                                        OnClicked.ExecuteIfBound();
+                                        return FReply::Handled();
+                                    })
+                                [
+                                    SNew(STextBlock)
+                                        .Text(Label)
+                                ]
+                        ]
+                ];
+        };
+
+    if (LogoBrush.IsValid())
+    {
+        MenuList->AddSlot()
+            .AutoHeight()
+            .HAlign(HAlign_Center)
+            .Padding(0.f, 0.f, 0.f, 24.f)
+            [
+                SNew(SBox)
+                    .WidthOverride(320.f)
+                    .HeightOverride(120.f)
+                    [
+                        SNew(SImage)
+                            .Image(LogoBrush.Get())
+                    ]
+            ];
+    }
+
+    AddMenuButton(FText::FromString(TEXT("xPlay")), InArgs._OnPlayClicked);
+    AddMenuButton(FText::FromString(TEXT("Options")), InArgs._OnOptionsClicked);
+    AddMenuButton(FText::FromString(TEXT("Mod Manager")), InArgs._OnModManagerClicked);
+    AddMenuButton(FText::FromString(TEXT("Credits")), InArgs._OnCreditsClicked);
+    AddMenuButton(FText::FromString(TEXT("Quit")), InArgs._OnQuitClicked);
+
+    ChildSlot
+        [
+            SNew(SBorder)
+                .HAlign(HAlign_Left)
+                .VAlign(VAlign_Center)
+                .Padding(64.f, 0.f, 0.f, 0.f)
+                .BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.f))
+                [
+                    MenuList
+                ]
+        ];
+}
+
+void USOFMainMenuWrapper::Configure(
+    UTexture2D* InLogoTexture,
+    FSimpleDelegate InOnPlay,
+    FSimpleDelegate InOnOptions,
+    FSimpleDelegate InOnModManager,
+    FSimpleDelegate InOnCredits,
+    FSimpleDelegate InOnQuit)
+{
+    LogoTexture = InLogoTexture;
+    OnPlayClicked = MoveTemp(InOnPlay);
+    OnOptionsClicked = MoveTemp(InOnOptions);
+    OnModManagerClicked = MoveTemp(InOnModManager);
+    OnCreditsClicked = MoveTemp(InOnCredits);
+    OnQuitClicked = MoveTemp(InOnQuit);
+
+    // Falls RebuildWidget() schon gelaufen ist, neu aufbauen
+    if (GetCachedWidget().IsValid())
+    {
+        SynchronizeProperties();
+    }
+}
+
+TSharedRef<SWidget> USOFMainMenuWrapper::RebuildWidget()
+{
+    return SNew(SSOFMainMenuWidget)
+        .LogoTexture(LogoTexture)
+        .OnPlayClicked(OnPlayClicked)
+        .OnOptionsClicked(OnOptionsClicked)
+        .OnModManagerClicked(OnModManagerClicked)
+        .OnCreditsClicked(OnCreditsClicked)
+        .OnQuitClicked(OnQuitClicked);
+}
+*/
+
+// MenuWrapper
+UCommonActivatableWidgetStack* USOFUISubsystem::GetLayerStack(FGameplayTag LayerTag) const
+{
+    if (!LayerTag.IsValid())
+    {
+        return nullptr;
+    }
+
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return nullptr;
+    }
+
+    APlayerController* PC = GI->GetFirstLocalPlayerController();
+    if (!PC)
+    {
+        return nullptr;
+    }
+
+    UPrimaryGameLayout* RootLayout = UPrimaryGameLayout::GetPrimaryGameLayout(PC);
+    if (!RootLayout)
+    {
+        return nullptr;
+    }
+
+    return Cast<UCommonActivatableWidgetStack>(RootLayout->GetLayerWidget(LayerTag));
+}
+
+USOFGenericSlateWrapper* USOFUISubsystem::PushSlateToLayer(
+    FGameplayTag LayerTag,
+    TSharedRef<SWidget> SlateWidget,
+    TObjectPtr<USOFGenericSlateWrapper>& OutWrapperSlot)
+{
+    UCommonActivatableWidgetStack* Stack = GetLayerStack(LayerTag);
+    if (!Stack)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SOF: Layer stack not found for tag '%s'"), *LayerTag.ToString());
+        return nullptr;
+    }
+
+    // Falls bereits ein Wrapper im Slot liegt, zuerst sauber entfernen
+    RemoveSlateFromLayer(LayerTag, OutWrapperSlot);
+
+    // Widget über den Stack erzeugen lassen, damit RebuildWidget() mit bereits
+    // gesetztem SlateContent läuft: eigene Instanz via AddWidget nutzen oder
+    // zuerst AddWidget aufrufen und SetSlateContent setzen.
+    USOFGenericSlateWrapper* Wrapper = Stack->AddWidget<USOFGenericSlateWrapper>(
+        USOFGenericSlateWrapper::StaticClass(),
+        [SlateWidget](USOFGenericSlateWrapper& CreatedWrapper)
+        {
+            CreatedWrapper.SetSlateContent(SlateWidget);
+            CreatedWrapper.SetDesiredInputConfigOverride(
+                FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture));
+        }
+    );
+
+    OutWrapperSlot = Wrapper;
+    SetMenuInputMode(true);
+    return Wrapper;
+}
+
+void USOFUISubsystem::RemoveSlateFromLayer(
+    FGameplayTag LayerTag,
+    TObjectPtr<USOFGenericSlateWrapper>& InOutWrapperSlot)
+{
+    if (!InOutWrapperSlot)
+    {
+        return;
+    }
+
+    if (UCommonActivatableWidgetStack* Stack = GetLayerStack(LayerTag))
+    {
+        Stack->RemoveWidget(*InOutWrapperSlot);
+    }
+    else
+    {
+        InOutWrapperSlot->DeactivateWidget();
+    }
+
+    InOutWrapperSlot->ClearSlateContent();
+    InOutWrapperSlot = nullptr;
+}
+
+void USOFUISubsystem::SetMenuInputMode(bool bEnableMenuInput)
+{
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return;
+    }
+
+    if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+    {
+        PC->SetShowMouseCursor(bEnableMenuInput);
+
+        if (bEnableMenuInput)
+        {
+            FInputModeUIOnly InputMode;
+            InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            PC->SetInputMode(InputMode);
+        }
+        else
+        {
+            FInputModeGameOnly InputMode;
+            PC->SetInputMode(InputMode);
+        }
+    }
 }

@@ -2,7 +2,6 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Engine/LevelStreamingDynamic.h"
-//#include <CommonActivatableWidget.h>
 
 #include "DATA/SOFMenuBackgroundDefinition.h"
 #include "SOFModManager.h"
@@ -11,9 +10,15 @@
 #include "UI/SOFCharacterSelectionWidget.h"
 #include "UI/SOFProfessionSelectionWidget.h"
 
+#include "SOFGenericSlateWrapper.h"
+#include <CommonActivatableWidget.h>
+#include <UITag.h>
+
 #include "SOFUISubsystem.generated.h"
 
+
 class SSOFMainMenuWidget;
+class UCommonActivatableWidgetStack;
 
 UCLASS()
 class SPACEOPERAFRAMEWORK_API USOFUISubsystem : public UGameInstanceSubsystem
@@ -77,8 +82,37 @@ public:
     FRotator PreviewSpawnRotation = FRotator(0.f, 180.f, 0.f);
 
 private:
+    UCommonActivatableWidgetStack* GetLayerStack(FGameplayTag LayerTag) const;
+
+    USOFGenericSlateWrapper* PushSlateToLayer(
+        FGameplayTag LayerTag,
+        TSharedRef<SWidget> SlateWidget,
+        TObjectPtr<USOFGenericSlateWrapper>& OutWrapperSlot);
+
+    void RemoveSlateFromLayer(
+        FGameplayTag LayerTag,
+        TObjectPtr<USOFGenericSlateWrapper>& InOutWrapperSlot);
+
+    void SetMenuInputMode(bool bEnableMenuInput);
+
+private:
+    UPROPERTY()
+    TObjectPtr<USOFGenericSlateWrapper> MainMenuWrapper = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USOFGenericSlateWrapper> CharacterSelectionWrapper = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USOFGenericSlateWrapper> ProfessionSelectionWrapper = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USOFGenericSlateWrapper> ModManagerWrapper = nullptr;
+
+
     TSharedPtr<SSOFMainMenuWidget> MainMenuWidget;
-    //UCommonActivatableWidget* MainMenuWidget;
+    //UPROPERTY()
+    //TObjectPtr<UCommonActivatableWidget> MainMenuWidget;
+
     TSharedPtr<SSOFCharacterSelectionWidget> CharacterSelectionWidget;
     TSharedPtr<SSOFProfessionSelectionWidget> ProfessionSelectionWidget;
     TSharedPtr<SSOFModManagerWidget> ModManagerWidget;
@@ -89,3 +123,51 @@ private:
     // debugwithout pak hack!!!
     USOFModManager* ModManagerHack = nullptr;
 };
+
+
+/*
+UCLASS()
+class SPACEOPERAFRAMEWORK_API USOFMainMenuWrapper : public UCommonActivatableWidget, public SCompoundWidget
+{
+    GENERATED_BODY()
+
+public:
+    SLATE_BEGIN_ARGS(USOFMainMenuWrapper)
+        : _LogoTexture(nullptr)
+        {
+        }
+        SLATE_ARGUMENT(UTexture2D*, LogoTexture)
+        SLATE_EVENT(FSimpleDelegate, OnPlayClicked)
+        SLATE_EVENT(FSimpleDelegate, OnOptionsClicked)
+        SLATE_EVENT(FSimpleDelegate, OnModManagerClicked)
+        SLATE_EVENT(FSimpleDelegate, OnCreditsClicked)
+        SLATE_EVENT(FSimpleDelegate, OnQuitClicked)
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments& InArgs);
+
+
+    void Configure(
+        UTexture2D* InLogoTexture,
+        FSimpleDelegate InOnPlay,
+        FSimpleDelegate InOnOptions,
+        FSimpleDelegate InOnModManager,
+        FSimpleDelegate InOnCredits,
+        FSimpleDelegate InOnQuit);
+
+protected:
+    virtual TSharedRef<SWidget> RebuildWidget() override;
+
+private:
+    TSharedPtr<FSlateBrush> LogoBrush;
+
+    UPROPERTY()
+    TObjectPtr<UTexture2D> LogoTexture = nullptr;
+
+    FSimpleDelegate OnPlayClicked;
+    FSimpleDelegate OnOptionsClicked;
+    FSimpleDelegate OnModManagerClicked;
+    FSimpleDelegate OnCreditsClicked;
+    FSimpleDelegate OnQuitClicked;
+};
+*/
