@@ -61,8 +61,95 @@ void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
         }
     }*/
 
+    //if (UCommonActivatableWidgetStack* MenuStack = GetLayerStack(FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"))))
+    //{
+    //    MenuStack->OnDisplayedWidgetChanged().AddUObject(this, &USOFUISubsystem::OnMenuLayerWidgetChanged);
+    //}
 
+    /*
+    // Standard-Overlay/Pause-Menü bei ESC hooken 
+    UCommonActivatableWidgetStack* MenuStack = GetLayerStack(FGameplayTag::RequestGameplayTag(FName("UI.Layer.Modal")));
+
+    TSubclassOf<UCommonActivatableWidget> EscapeMenuClass = LoadClass<UCommonActivatableWidget>(
+        nullptr,
+        TEXT("/Game/UI/Hud/W_LyraGameMenu.W_LyraGameMenu.W_LyraGameMenu_C"));
+
+    UCommonActivatableWidget* EscWidget = MenuStack->AddWidget<UCommonActivatableWidget>(EscapeMenuClass);
+    if (EscWidget)
+    {
+        //EscWidget->OnDeactivated().RemoveAll(this);
+        EscWidget->OnDeactivated().AddUObject(this, &USOFUISubsystem::OnLyraEscDeactivated);
+    }*/
+
+
+    /*
+    // Standard-Overlay/Pause-Menü bei ESC hooken
+    // 1.0f = alle 1.0 Sekunden
+    // true = Endlosschleife (bis StopOneSecondTick oder ClearTimer)
+    // 0.0f = Startverzögerung (nutze 1.0f, wenn der erste Aufruf erst nach 1 Sekunde kommen soll)
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().ClearTimer(OneSecondTickTimerHandle);
+        World->GetTimerManager().SetTimer(
+            OneSecondTickTimerHandle,
+            this,
+            &USOFUISubsystem::HookLyraEscWidget,
+            1.0f,
+            true,
+            1.0f
+        );
+    }*/
 }
+
+void USOFUISubsystem::HookLyraEscWidget()
+{
+    // Standard-Overlay/Pause-Menü bei ESC hooken
+    //UCommonActivatableWidgetStack* MenuStack = GetLayerStack(FGameplayTag::RequestGameplayTag(FName("UI.Layer.Modal")));
+    UCommonActivatableWidgetStack* MenuStack = GetLayerStack(FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu")));
+
+    if (UCommonActivatableWidget* ActiveWidget = MenuStack->GetActiveWidget())
+    {
+        TSubclassOf<UCommonActivatableWidget> EscapeMenuClass = LoadClass<UCommonActivatableWidget>(
+            nullptr,
+            TEXT("/Game/UI/Hud/W_LyraGameMenu.W_LyraGameMenu.W_LyraGameMenu_C"));
+
+        TSubclassOf<UCommonActivatableWidget> SettingsMenuClass = LoadClass<UCommonActivatableWidget>(
+            nullptr,
+            TEXT("/Game/UI/Settings/W_LyraSettingScreen.W_LyraSettingScreen_C"));  
+
+        if ((ActiveWidget->GetClass() == EscapeMenuClass) or 
+            (ActiveWidget->GetClass() == SettingsMenuClass)) // optionaler Abgleich mit deiner geladenen Klasse
+        {
+            UE_LOG(LogTemp, Warning, TEXT("SOF Hook EscWidget"));
+
+            if (!bOpenMainMenu)
+            //if (!ActiveWidget->OnDeactivated().IsBound())
+            {
+                ActiveWidget->OnDeactivated().RemoveAll(this);
+                ActiveWidget->OnDeactivated().AddUObject(this, &USOFUISubsystem::OnLyraEscDeactivated);
+            }
+        }
+    }
+
+    //UCommonActivatableWidget* EscWidget = MenuStack->AddWidget<UCommonActivatableWidget>(EscapeMenuClass);
+    //if (EscWidget)
+    //{
+    //    //EscWidget->OnDeactivated().RemoveAll(this);
+    //    EscWidget->OnDeactivated().AddUObject(this, &USOFUISubsystem::OnLyraEscDeactivated);
+    //}
+}
+
+
+/*
+void USOFUISubsystem::OnMenuLayerWidgetChanged(UCommonActivatableWidget* NewWidget)
+{
+    // Wenn unser Wrapper wieder oben liegt → Input zurückholen
+    if (NewWidget == MainMenuWrapper)
+    {
+        SetMenuInputMode(true);
+        // ggf. nochmal Activate + Focus setzen wie zuvor
+    }
+}*/
 
 void USOFUISubsystem::Deinitialize()
 {
@@ -78,6 +165,28 @@ void USOFUISubsystem::Deinitialize()
 // === Main Menu ===
 void USOFUISubsystem::ShowMainMenu()
 {
+    if (!OneSecondTickTimerHandle.IsValid())
+    {
+        // Standard-Overlay/Pause-Menü bei ESC hooken
+        // 1.0f = alle 1.0 Sekunden
+        // true = Endlosschleife (bis StopOneSecondTick oder ClearTimer)
+        // 0.0f = Startverzögerung (nutze 1.0f, wenn der erste Aufruf erst nach 1 Sekunde kommen soll)
+        if (UWorld* World = GetWorld())
+        {
+            World->GetTimerManager().ClearTimer(OneSecondTickTimerHandle);
+            World->GetTimerManager().SetTimer(
+                OneSecondTickTimerHandle,
+                this,
+                &USOFUISubsystem::HookLyraEscWidget,
+                0.1f,
+                true,
+                1.0f
+            );
+        }
+    }
+
+
+
     //if (MainMenuWidget.IsValid()) return;
     //if (MainMenuWidget && MainMenuWidget->IsActivated()) return;
     if (MainMenuWrapper && MainMenuWrapper->IsActivated()) return;
@@ -315,16 +424,42 @@ void USOFUISubsystem::ShowMainMenu()
 
 
     // Input auf UI umstellen
-    if (UGameInstance* GI2 = GetGameInstance())
+    /*if (UGameInstance* GI2 = GetGameInstance())
     {
         if (APlayerController* PC2 = GI2->GetFirstLocalPlayerController())
         {
             FInputModeUIOnly InputMode;
             InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            //InputMode.SetWidgetToFocus(MainMenuWrapper->TakeWidget());
             PC2->SetInputMode(InputMode);
             PC2->bShowMouseCursor = true;
+
+            PC2->SetShowMouseCursor(true);
+            PC2->bEnableClickEvents = true;
+            PC2->bEnableMouseOverEvents = true;
         }
+    }*/
+
+    if (UWorld* World = GetWorld())
+    {
+        //World->GetTimerManager().SetTimerForNextTick(
+        //    FTimerDelegate::CreateUObject(this, &USOFUISubsystem::ApplyMainMenuCursorAndFocus)
+        //);
+
+        World->GetTimerManager().ClearTimer(CursorRefreshTimerHandle);
+        World->GetTimerManager().SetTimer(
+            CursorRefreshTimerHandle,
+            this,
+            &USOFUISubsystem::ApplyMainMenuCursorAndFocus,
+            0.05f, // <-- Hier steht die Verzögerung in Sekunden
+            false  // false = nur einmal ausführen, true = wiederholen
+        );
     }
+    else
+    {
+        ApplyMainMenuCursorAndFocus();
+    }
+
 
         //if (APawn* Pawn = PC->GetPawn())
         //{
@@ -352,19 +487,23 @@ void USOFUISubsystem::ShowMainMenu()
         );
     }
 
+    // Sicher ist Sicher
+    SetMenuInputMode(true);
+    //DebugLayers();
 }
 
 // === Character Selection Menu ===
 void USOFUISubsystem::ShowCharacterSelectionMenu()
 {
     //if (CharacterSelectionWidget.IsValid()) return;
-    if (!CharacterSelectionWidget.IsValid())
-    {
-        CharacterSelectionWidget = SNew(SSOFCharacterSelectionWidget);
-    }
+    //if (!CharacterSelectionWidget.IsValid())
+    //{
+    //    CharacterSelectionWidget = SNew(SSOFCharacterSelectionWidget);
+    //}
+    if (CharacterSelectionWrapper && CharacterSelectionWrapper->IsActivated()) return;
 
-    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
-    PushSlateToLayer(MenuLayer, CharacterSelectionWidget.ToSharedRef(), CharacterSelectionWrapper);
+    //const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    //PushSlateToLayer(MenuLayer, CharacterSelectionWidget.ToSharedRef(), CharacterSelectionWrapper);
 
     LoadMenuBackgroundByType(ESOFMenuBackgroundType::CharacterSelection, TEXT("/Game/SOF/L_SOFCharacterSelection"));
 
@@ -464,11 +603,16 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
         });
 
 	// Widget anzeigen
-    if (GEngine && GEngine->GameViewport)
-    {
+    //if (GEngine && GEngine->GameViewport)
+    //{
         //HideMainMenu();
-        GEngine->GameViewport->AddViewportWidgetContent(CharacterSelectionWidget.ToSharedRef(), 150);
-    }
+    //    GEngine->GameViewport->AddViewportWidgetContent(CharacterSelectionWidget.ToSharedRef(), 150);
+    //}
+
+    //HideMainMenu();
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, CharacterSelectionWidget.ToSharedRef(), CharacterSelectionWrapper);
 }
 
 // === Profession Selection Menu ===
@@ -476,13 +620,15 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
 {
     //if (ProfessionSelectionWidget.IsValid()) return;
     
-    if(!ProfessionSelectionWidget.IsValid())
-    {
-        ProfessionSelectionWidget = SNew(SSOFProfessionSelectionWidget);
-    }
+    //if(!ProfessionSelectionWidget.IsValid())
+    //{
+    //    ProfessionSelectionWidget = SNew(SSOFProfessionSelectionWidget);
+    //}
+    if (ProfessionSelectionWrapper && ProfessionSelectionWrapper->IsActivated()) return;
 
-    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
-    PushSlateToLayer(MenuLayer, ProfessionSelectionWidget.ToSharedRef(), ProfessionSelectionWrapper);
+
+    //const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    //PushSlateToLayer(MenuLayer, ProfessionSelectionWidget.ToSharedRef(), ProfessionSelectionWrapper);
 
     LoadMenuBackgroundByType(ESOFMenuBackgroundType::ProfessionSelection, TEXT("/Game/SOF/L_SOFProfessionSelection"));
 
@@ -567,13 +713,25 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
                 }
             }
         }*/
+
+        // Hook beenden
+        //if (OneSecondTickTimerHandle.IsValid())
+        if (UWorld* World = GetWorld())
+        {
+            World->GetTimerManager().ClearTimer(OneSecondTickTimerHandle);
+        }
+
     });
 
 	// Widget anzeigen
-    if (GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->AddViewportWidgetContent(ProfessionSelectionWidget.ToSharedRef(), 150);
-    }
+    //if (GEngine && GEngine->GameViewport)
+    //{
+    //    GEngine->GameViewport->AddViewportWidgetContent(ProfessionSelectionWidget.ToSharedRef(), 150);
+    //}
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, ProfessionSelectionWidget.ToSharedRef(), ProfessionSelectionWrapper);
+
 }
 
 // === Load Menu Background Level ===
@@ -1273,6 +1431,7 @@ void USOFUISubsystem::OpenLyraOptions()
     if (SettingsWidget)
     {
         SettingsWidget->OnDeactivated().AddUObject(this, &USOFUISubsystem::OnLyraSettingsDeactivated);
+        bOpenMainMenu = true;
     }
 
 
@@ -1362,6 +1521,129 @@ void USOFUISubsystem::OnLyraSettingsDeactivated()
 
     // Hier Main Menu wieder öffnen
     ShowMainMenu();
+    bOpenMainMenu = false;
+    
+    
+    // Input + Fokus explizit zurückholen
+    SetMenuInputMode(true);
+
+    //if (MainMenuWrapper)
+    {
+        // Falls der Wrapper noch im Stack ist, neu aktivieren
+        //if (!MainMenuWrapper->IsActivated())
+        //{
+        //    MainMenuWrapper->ActivateWidget();
+        //}
+
+        if (UWorld* World = GetWorld())
+        {
+            //World->GetTimerManager().SetTimerForNextTick(
+            //    FTimerDelegate::CreateUObject(this, &USOFUISubsystem::ApplyMainMenuCursorAndFocus)
+            //);
+
+            World->GetTimerManager().ClearTimer(CursorRefreshTimerHandle);
+            World->GetTimerManager().SetTimer(
+                CursorRefreshTimerHandle,
+                this,
+                &USOFUISubsystem::ApplyMainMenuCursorAndFocus,
+                0.05f, // <-- Hier steht die Verzögerung in Sekunden
+                false  // false = nur einmal ausführen, true = wiederholen
+            );
+        }
+        else
+        {
+            ApplyMainMenuCursorAndFocus();
+        }
+
+        /*
+        // Fokus auf den Wrapper setzen
+        if (UGameInstance* GI = GetGameInstance())
+        {
+            if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+            {
+                PC->SetShowMouseCursor(true);
+                PC->bEnableClickEvents = true;
+                PC->bEnableMouseOverEvents = true;
+
+                FInputModeUIOnly InputMode;
+                InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+                InputMode.SetWidgetToFocus(MainMenuWrapper->TakeWidget());
+                PC->SetInputMode(InputMode);
+            }
+        }*/
+    }
+
+    // Standard-Overlay/Pause-Menü bei ESC hooken 
+    /*UCommonActivatableWidgetStack* MenuStack = GetLayerStack(FGameplayTag::RequestGameplayTag(FName("UI.Layer.Modal")));
+
+    TSubclassOf<UCommonActivatableWidget> EscapeMenuClass = LoadClass<UCommonActivatableWidget>(
+        nullptr,
+        TEXT("/Game/UI/Hud/W_LyraGameMenu.W_LyraGameMenu.W_LyraGameMenu_C"));
+
+    UCommonActivatableWidget* EscWidget = MenuStack->AddWidget<UCommonActivatableWidget>(EscapeMenuClass);
+    if (EscWidget)
+    {
+        //EscWidget->OnDeactivated().RemoveAll(this);
+        EscWidget->OnDeactivated().AddUObject(this, &USOFUISubsystem::OnLyraEscDeactivated);
+    }*/
+
+}
+
+void USOFUISubsystem::OnLyraEscDeactivated()
+{
+    UE_LOG(LogTemp, Log, TEXT("SOF: Esc Settings closed"));
+
+    // Hier Main Menu wieder öffnen
+    //ShowMainMenu();
+
+    // Input + Fokus explizit zurückholen
+    SetMenuInputMode(true);
+
+    //if (MainMenuWrapper)
+    {
+        // Falls der Wrapper noch im Stack ist, neu aktivieren
+        //if (!MainMenuWrapper->IsActivated())
+        //{
+        //    MainMenuWrapper->ActivateWidget();
+        //}
+
+        if (UWorld* World = GetWorld())
+        {
+            //World->GetTimerManager().SetTimerForNextTick(
+            //    FTimerDelegate::CreateUObject(this, &USOFUISubsystem::ApplyMainMenuCursorAndFocus)
+            //);
+
+            World->GetTimerManager().ClearTimer(CursorRefreshTimerHandle);
+            World->GetTimerManager().SetTimer(
+                CursorRefreshTimerHandle,
+                this,
+                &USOFUISubsystem::ApplyMainMenuCursorAndFocus,
+                0.05f, // <-- Hier steht die Verzögerung in Sekunden
+                false  // false = nur einmal ausführen, true = wiederholen
+            );
+        }
+        else
+        {
+            ApplyMainMenuCursorAndFocus();
+        }
+
+        /*
+        // Fokus auf den Wrapper setzen
+        if (UGameInstance* GI = GetGameInstance())
+        {
+            if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+            {
+                PC->SetShowMouseCursor(true);
+                PC->bEnableClickEvents = true;
+                PC->bEnableMouseOverEvents = true;
+
+                FInputModeUIOnly InputMode;
+                InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+                InputMode.SetWidgetToFocus(MainMenuWrapper->TakeWidget());
+                PC->SetInputMode(InputMode);
+            }
+        }*/
+    }
 }
 
 // === MainMenuWrapper ===
@@ -1517,21 +1799,27 @@ USOFGenericSlateWrapper* USOFUISubsystem::PushSlateToLayer(
         return nullptr;
     }
 
-    // Falls bereits ein Wrapper im Slot liegt, zuerst sauber entfernen
     RemoveSlateFromLayer(LayerTag, OutWrapperSlot);
 
-    // Widget über den Stack erzeugen lassen, damit RebuildWidget() mit bereits
-    // gesetztem SlateContent läuft: eigene Instanz via AddWidget nutzen oder
-    // zuerst AddWidget aufrufen und SetSlateContent setzen.
-    USOFGenericSlateWrapper* Wrapper = Stack->AddWidget<USOFGenericSlateWrapper>(
-        USOFGenericSlateWrapper::StaticClass(),
-        [SlateWidget](USOFGenericSlateWrapper& CreatedWrapper)
-        {
-            CreatedWrapper.SetSlateContent(SlateWidget);
-            CreatedWrapper.SetDesiredInputConfigOverride(
-                FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture));
-        }
+    // 1. Widget selbst erzeugen
+    USOFGenericSlateWrapper* Wrapper = CreateWidget<USOFGenericSlateWrapper>(
+        GetGameInstance(),
+        USOFGenericSlateWrapper::StaticClass()
     );
+
+    if (!Wrapper)
+    {
+        UE_LOG(LogTemp, Error, TEXT("SOF: Failed to CreateWidget GenericSlateWrapper"));
+        return nullptr;
+    }
+
+    // 2. Content SOFORT setzen (vor jedem Rebuild)
+    Wrapper->SetSlateContent(SlateWidget);
+    Wrapper->SetDesiredInputConfigOverride(
+        FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture));
+
+    // 3. Erst jetzt zum Stack hinzufügen
+    Stack->AddWidgetInstance(*Wrapper);
 
     OutWrapperSlot = Wrapper;
     SetMenuInputMode(true);
@@ -1584,4 +1872,94 @@ void USOFUISubsystem::SetMenuInputMode(bool bEnableMenuInput)
             PC->SetInputMode(InputMode);
         }
     }
+}
+
+/*
+void USOFUISubsystem::DebugLayers()
+{
+    TArray<FGameplayTag> Layers = {
+        FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu")),
+        FGameplayTag::RequestGameplayTag(FName("UI.Layer.Modal")),
+        FGameplayTag::RequestGameplayTag(FName("UI.Layer.GameMenu")),
+        FGameplayTag::RequestGameplayTag(FName("UI.Layer.Game"))
+    };
+
+    for (const FGameplayTag& Tag : Layers)
+    {
+        if (UCommonActivatableWidgetStack* Stack = GetLayerStack(Tag))
+        {
+            UCommonActivatableWidget* Displayed = Stack->GetActiveWidget();
+            UE_LOG(LogTemp, Warning, TEXT("SOF Layer %s → Displayed: %s"),
+                *Tag.ToString(),
+                Displayed ? *Displayed->GetName() : TEXT("none"));
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Layer %s → Stack null"), *Tag.ToString());
+        }
+    }
+}*/
+
+/*void USOFUISubsystem::ForceRestoreMainMenuInput()
+{
+    if (!MainMenuWrapper || !MainMenuWrapper->IsActivated())
+    {
+        return;
+    }
+
+    SetMenuInputMode(true);
+
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+        {
+            PC->SetShowMouseCursor(true);
+
+            FInputModeUIOnly InputMode;
+            InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            InputMode.SetWidgetToFocus(MainMenuWrapper->TakeWidget());
+            PC->SetInputMode(InputMode);
+        }
+    }
+
+    UE_LOG(LogTemp, Log, TEXT("SOF: Forced MainMenu input restore"));
+}*/
+
+void USOFUISubsystem::ApplyMainMenuCursorAndFocus()
+{
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return;
+    }
+
+    APlayerController* PC = GI->GetFirstLocalPlayerController();
+    if (!PC)
+    {
+        return;
+    }
+
+    PC->bShowMouseCursor = true;
+    PC->SetShowMouseCursor(true);
+    PC->bEnableClickEvents = true;
+    PC->bEnableMouseOverEvents = true;
+
+    FInputModeUIOnly InputMode;
+    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    if (MainMenuWidget.IsValid())
+    {
+        InputMode.SetWidgetToFocus(MainMenuWidget);
+    }
+    else if (MainMenuWrapper)
+    {
+        InputMode.SetWidgetToFocus(MainMenuWrapper->TakeWidget());
+    }
+    PC->SetInputMode(InputMode);
+
+    if (FSlateApplication::IsInitialized() && MainMenuWidget.IsValid())
+    {
+        FSlateApplication::Get().SetKeyboardFocus(MainMenuWidget.ToSharedRef(), EFocusCause::SetDirectly);
+    }
+
+    UE_LOG(LogTemp, Log, TEXT("SOF: Applied MainMenu cursor=%d"), PC->ShouldShowMouseCursor() ? 1 : 0);
 }

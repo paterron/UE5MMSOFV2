@@ -27,7 +27,11 @@ class SPACEOPERAFRAMEWORK_API USOFUISubsystem : public UGameInstanceSubsystem
 
 public:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+    //void OnMenuLayerWidgetChanged(UCommonActivatableWidget* NewWidget);
+    //void DebugLayers();
     virtual void Deinitialize() override;
+    void ApplyMainMenuCursorAndFocus();
+    void HookLyraEscWidget();
 
     UFUNCTION(BlueprintCallable, Category = "SOF|UI")
     void ShowMainMenu();
@@ -62,6 +66,9 @@ public:
 
     UFUNCTION()
     void OnLyraSettingsDeactivated();
+
+    UFUNCTION()
+    void OnLyraEscDeactivated();
 
     UFUNCTION()
     void UpdateMenuCamera();
@@ -122,6 +129,12 @@ private:
 
     // debugwithout pak hack!!!
     USOFModManager* ModManagerHack = nullptr;
+
+    FTimerHandle CursorRefreshTimerHandle;
+
+    // esc abfangen
+    FTimerHandle OneSecondTickTimerHandle;
+    bool bOpenMainMenu = false;
 };
 
 

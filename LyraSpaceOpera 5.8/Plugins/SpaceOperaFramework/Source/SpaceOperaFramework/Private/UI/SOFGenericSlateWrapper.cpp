@@ -5,8 +5,12 @@ void USOFGenericSlateWrapper::SetSlateContent(TSharedRef<SWidget> InContent)
 {
     SlateContent = InContent;
 
+    // Wenn das Widget schon konstruiert wurde, Rebuild erzwingen
     if (GetCachedWidget().IsValid())
     {
+        // Cached Slate verwerfen und neu bauen
+        InvalidateLayoutAndVolatility();
+        TakeWidget();          // erzwingt RebuildWidget()
         SynchronizeProperties();
     }
 }
@@ -34,6 +38,11 @@ void USOFGenericSlateWrapper::SetDesiredInputConfigOverride(const FUIInputConfig
 
 TSharedRef<SWidget> USOFGenericSlateWrapper::RebuildWidget()
 {
+    if (!SlateContent.IsValid())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SOF: RebuildWidget called without SlateContent – returning NullWidget"));
+    }
+
     return SlateContent.IsValid()
         ? SlateContent.ToSharedRef()
         : SNullWidget::NullWidget;
