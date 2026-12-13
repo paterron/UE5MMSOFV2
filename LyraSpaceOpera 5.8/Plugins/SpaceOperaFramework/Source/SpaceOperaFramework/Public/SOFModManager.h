@@ -57,6 +57,16 @@ public:
 	//UFUNCTION(BlueprintCallable, Category = "SOF|Weapons")
 	//bool GiveWeaponToPlayer(FName WeaponId);
 
+	// Speicher & Laden
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	void SaveModConfiguration();
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	void LoadModConfiguration();
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	void ApplySavedConfiguration();
+
 protected:
 	bool LoadModManifest(const FString& ModDirectory, FSOFModInfo& OutInfo);
 	bool MountMod(FSOFModInfo& ModInfo);

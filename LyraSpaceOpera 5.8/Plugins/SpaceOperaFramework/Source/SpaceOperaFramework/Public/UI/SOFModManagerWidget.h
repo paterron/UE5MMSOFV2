@@ -1,26 +1,29 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Widgets/SCompoundWidget.h"
+#include "SOFModInfo.h"
 
-struct FSOFModEntry
+/*struct FSOFModEntry
 {
     FString Name;
     FString Path;
     bool bEnabled = true;
-};
+};*/
 
 class SSOFModManagerWidget : public SCompoundWidget
 {
 public:
     SLATE_BEGIN_ARGS(SSOFModManagerWidget) {}
-        SLATE_ARGUMENT(TArray<FSOFModEntry>, InitialMods)
+        //SLATE_ARGUMENT(TArray<FSOFModEntry>, InitialMods)
+        SLATE_ARGUMENT(TArray<FSOFModInfo>, InitialMods)
         SLATE_EVENT(FSimpleDelegate, OnClose)
     SLATE_END_ARGS()
 
     void Construct(const FArguments& InArgs);
 
 private:
-    TArray<FSOFModEntry> Mods;
+    //TArray<FSOFModEntry> Mods;
+    TArray<FSOFModInfo> Mods;
     TSharedPtr<SVerticalBox> ModListBox;
 
     TSharedRef<SWidget> MakeModRow(int32 Index);

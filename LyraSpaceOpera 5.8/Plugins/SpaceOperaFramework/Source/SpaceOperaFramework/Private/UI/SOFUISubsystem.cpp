@@ -27,6 +27,7 @@
 #include "UI/SOFProfessionSelectionWidget.h"
 
 #include "SOFModManager.h"
+#include "SOFSubsystemAccess.h"
 #include "SOFContentRegistry.h"
 
 #include "DATA/SOFCharacterDefinition.h"
@@ -99,6 +100,15 @@ void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
             1.0f
         );
     }*/
+
+    // Init Modmanger HACK!!!
+    /*if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
+    {
+        ModManager->ScanForMods();
+        ModManager->EnableMod(TEXT("com.sof.examplefrontier"));
+
+        //ModManager->SaveModConfiguration();
+    }*/
 }
 
 void USOFUISubsystem::HookLyraEscWidget()
@@ -165,6 +175,22 @@ void USOFUISubsystem::Deinitialize()
 // === Main Menu ===
 void USOFUISubsystem::ShowMainMenu()
 {
+    // Init Modmanger HACK!!!
+    if (!bModManagerInit)
+    {
+        if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
+        {
+            //ModManager->ScanForMods();
+            //ModManager->EnableMod(TEXT("com.sof.examplefrontier"));
+
+            //ModManager->LoadModConfiguration();
+            ModManager->ApplySavedConfiguration();
+        }
+        bModManagerInit = true;
+    }
+
+
+
     if (!OneSecondTickTimerHandle.IsValid())
     {
         // Standard-Overlay/Pause-Menü bei ESC hooken
@@ -335,6 +361,7 @@ void USOFUISubsystem::ShowMainMenu()
                 FGenericPlatformMisc::RequestExit(false);
             }));
 
+    // Widget anzeigen
     const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
     PushSlateToLayer(MenuLayer, MainMenuWidget.ToSharedRef(), MainMenuWrapper);
 
@@ -738,7 +765,7 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
 void USOFUISubsystem::LoadMenuBackgroundByType(ESOFMenuBackgroundType BackgroundType,const FString& DefaultPath)
 {
 	// debug without pak hack!!!
-    if (ModManagerHack == nullptr)
+    /*if (ModManagerHack == nullptr)
     {
         if (UGameInstance* GI = GetGameInstance())
         {
@@ -749,12 +776,13 @@ void USOFUISubsystem::LoadMenuBackgroundByType(ESOFMenuBackgroundType Background
                 ModManagerHack->EnableMod(TEXT("com.sof.examplefrontier"));
             }
         }
-    }
+    }*/
     
-    if (ModManagerHack != nullptr)
+    //if (ModManagerHack != nullptr)
+    if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
     {
         // Hintergrund aus dem Mod laden
-        if (USOFContentRegistry* Registry = ModManagerHack->GetContentRegistry())
+        if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
         {
             if (USOFMenuBackgroundDefinition* Bg = Registry->FindMenuBackground(BackgroundType))
             {
@@ -1310,6 +1338,7 @@ void USOFUISubsystem::HideCharacterSelectionMenu()
     //{
     //    GEngine->GameViewport->RemoveViewportWidgetContent(CharacterSelectionWidget.ToSharedRef());
     //    CharacterSelectionWidget.Reset();
+    //}
 
     const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
     RemoveSlateFromLayer(MenuLayer, CharacterSelectionWrapper);
@@ -1325,6 +1354,7 @@ void USOFUISubsystem::HideProfessionSelectionMenu()
     //    GEngine->GameViewport->RemoveViewportWidgetContent(ProfessionSelectionWidget.ToSharedRef());
     //    ProfessionSelectionWidget.Reset();
     //}
+
     const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
     RemoveSlateFromLayer(MenuLayer, ProfessionSelectionWrapper);
     ProfessionSelectionWidget.Reset();
@@ -1334,53 +1364,51 @@ void USOFUISubsystem::HideModManagerMenu()
 {
     UnloadMenuBackground();
 
-    if (ModManagerWidget.IsValid() && GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->RemoveViewportWidgetContent(ModManagerWidget.ToSharedRef());
-        ModManagerWidget.Reset();
-    }
+    //if (ModManagerWidget.IsValid() && GEngine && GEngine->GameViewport)
+    //{
+    //    GEngine->GameViewport->RemoveViewportWidgetContent(ModManagerWidget.ToSharedRef());
+    //    ModManagerWidget.Reset();
+    //}
 
-    //const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
-    //RemoveSlateFromLayer(MenuLayer, ModManagerWrapper);
-    //ModManagerSlateWidget.Reset();
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    RemoveSlateFromLayer(MenuLayer, ModManagerWrapper);
+    ModManagerWidget.Reset();
 }
 
 // === Mod Manager Menu ===
 void USOFUISubsystem::ShowModManagerMenu()
 {
     //if (!ModManagerSlateWidget.IsValid())
-    //{
     //    ModManagerSlateWidget = SNew(SSOFModManagerWidget);
-    //}
 
-    TArray<FSOFModEntry> DummyMods;
-    DummyMods.Add({ TEXT("SOFSoldierPrologMod.pak"), TEXT("C:/Mods/SOFSoldierPrologMod.pak"), true });
-    DummyMods.Add({ TEXT("QuestNPC_Rose.pak"), TEXT("C:/Mods/QuestNPC_Rose.pak"), true });
-    DummyMods.Add({ TEXT("ExampleTotalConversion.pak"), TEXT("C:/Mods/ExampleTotalConversion.pak"), false });
+    if (ModManagerWrapper && ModManagerWrapper->IsActivated()) return;
+
+    // DEBUG test data
+    //TArray<FSOFModEntry> DummyMods;
+    //DummyMods.Add({ TEXT("SOFSoldierPrologMod.pak"), TEXT("C:/Mods/SOFSoldierPrologMod.pak"), true });
+    //DummyMods.Add({ TEXT("QuestNPC_Rose.pak"), TEXT("C:/Mods/QuestNPC_Rose.pak"), true });
+    //DummyMods.Add({ TEXT("ExampleTotalConversion.pak"), TEXT("C:/Mods/ExampleTotalConversion.pak"), false });
+
+    TArray<FSOFModInfo> Mods;
+    if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
+        Mods = ModManager->GetFoundMods();
 
     ModManagerWidget = SNew(SSOFModManagerWidget)
-        .InitialMods(DummyMods)
+        //.InitialMods(DummyMods)
+        .InitialMods(Mods)
         .OnClose(FSimpleDelegate::CreateLambda([this]()
             {
-                CloseModManager();
+                //CloseModManager();
+                HideModManagerMenu();
+                ShowMainMenu();
             }));
 
-    if (GEngine && GEngine->GameViewport)
-    {
-        HideMainMenu();
-        GEngine->GameViewport->AddViewportWidgetContent(ModManagerWidget.ToSharedRef(), 200);
-    }
-}
+    // Widget anzeigen
+    //if (GEngine && GEngine->GameViewport)
+    //    GEngine->GameViewport->AddViewportWidgetContent(ModManagerWidget.ToSharedRef(), 200);
 
-void USOFUISubsystem::CloseModManager()
-{
-    if (ModManagerWidget.IsValid() && GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->RemoveViewportWidgetContent(ModManagerWidget.ToSharedRef());
-        ModManagerWidget.Reset();
-    }
-
-    ShowMainMenu();
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, ModManagerWidget.ToSharedRef(), ModManagerWrapper);
 }
 
 // Options Menu (Lyra Settings Screen)

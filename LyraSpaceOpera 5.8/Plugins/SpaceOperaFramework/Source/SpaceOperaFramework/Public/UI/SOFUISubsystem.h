@@ -45,8 +45,7 @@ public:
 	void HideProfessionSelectionMenu();
 	void HideModManagerMenu();
 
-    void OpenModManager();
-    void CloseModManager();
+    //void OpenModManager();
 
     void CreateMenuWidget(UTexture2D* LogoTex);
     void OnLogoLoaded();
@@ -129,6 +128,7 @@ private:
 
     // debugwithout pak hack!!!
     USOFModManager* ModManagerHack = nullptr;
+    bool bModManagerInit = false;
 
     FTimerHandle CursorRefreshTimerHandle;
 

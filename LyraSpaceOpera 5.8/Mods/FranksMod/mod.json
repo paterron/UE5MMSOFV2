@@ -1,0 +1,13 @@
+{
+  "id": "com.sof.franksmod",
+  "name": "Franks Mod",
+  "version": "1.0.0",
+  "author": "Frank",
+  "description": "Frank ist cool.",
+  "engine": "5.8+",
+  "dependencies": [],
+  "provides": {
+    "weapons": ["PortalGun"],
+    "planets": ["LostHope"]
+  }
+}

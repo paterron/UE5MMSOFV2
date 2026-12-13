@@ -1006,3 +1006,108 @@ void USOFModManager::UnregisterConsoleCommands()
 	}
 	ConsoleCommands.Empty();
 }
+
+// Speicher & Laden
+void USOFModManager::SaveModConfiguration()
+{
+	TSharedPtr<FJsonObject> Root = MakeShareable(new FJsonObject);
+
+	TArray<TSharedPtr<FJsonValue>> EnabledArray;
+	for (const auto& Pair : FoundMods)
+	{
+		if (Pair.Value.bIsEnabled)
+		{
+			EnabledArray.Add(MakeShareable(new FJsonValueString(Pair.Key)));
+		}
+	}
+	Root->SetArrayField(TEXT("EnabledMods"), EnabledArray);
+
+	FString OutputString;
+	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutputString);
+	FJsonSerializer::Serialize(Root.ToSharedRef(), Writer);
+
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
+	FFileHelper::SaveStringToFile(OutputString, *Path);
+}
+
+void USOFModManager::LoadModConfiguration()
+{
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
+	FString JsonString;
+	if (!FFileHelper::LoadFileToString(JsonString, *Path)) return;
+
+	TSharedPtr<FJsonObject> Root;
+	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonString);
+	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+	const TArray<TSharedPtr<FJsonValue>>* EnabledArray;
+	if (Root->TryGetArrayField(TEXT("EnabledMods"), EnabledArray))
+	{
+		for (const auto& Pair : FoundMods)
+		{
+			DisableMod(Pair.Key); // erst alles aus
+		}
+
+		for (const TSharedPtr<FJsonValue>& Value : *EnabledArray)
+		{
+			if (Value->Type == EJson::String)
+			{
+				EnableMod(Value->AsString());
+			}
+		}
+	}
+}
+
+void USOFModManager::ApplySavedConfiguration()
+{
+	// Erst scannen, damit FoundMods aktuell ist
+	ScanForMods();
+
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
+	FString JsonString;
+
+	if (!FFileHelper::LoadFileToString(JsonString, *Path))
+	{
+		UE_LOG(LogTemp, Log, TEXT("SOF: No saved mod configuration found at %s"), *Path);
+		return;
+	}
+
+	TSharedPtr<FJsonObject> Root;
+	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonString);
+
+	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Failed to parse mod configuration"));
+		return;
+	}
+
+	// Alle Mods erst deaktivieren
+	for (const auto& Pair : FoundMods)
+	{
+		DisableMod(Pair.Key);
+	}
+
+	// Gespeicherte Mods aktivieren
+	const TArray<TSharedPtr<FJsonValue>>* EnabledArray = nullptr;
+	if (Root->TryGetArrayField(TEXT("EnabledMods"), EnabledArray))
+	{
+		for (const TSharedPtr<FJsonValue>& Value : *EnabledArray)
+		{
+			if (Value.IsValid() && Value->Type == EJson::String)
+			{
+				const FString ModId = Value->AsString();
+				if (FoundMods.Contains(ModId))
+				{
+					EnableMod(ModId);
+					UE_LOG(LogTemp, Log, TEXT("SOF: Restored enabled mod: %s"), *ModId);
+				}
+				else
+				{
+					UE_LOG(LogTemp, Warning, TEXT("SOF: Saved mod not found: %s"), *ModId);
+				}
+			}
+		}
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Applied saved mod configuration"));
+}

@@ -1,0 +1,12 @@
+{
+  "id": "com.sof.lucy",
+  "name": "Lucy",
+  "version": "1.0.0",
+  "author": "Fanboy League",
+  "description": "new character lucy",
+  "engine": "5.8+",
+  "dependencies": [],
+  "provides": {
+    "characters": ["Lucy"]
+  }
+}

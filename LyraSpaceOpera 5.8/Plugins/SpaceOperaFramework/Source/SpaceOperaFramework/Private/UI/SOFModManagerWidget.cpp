@@ -9,6 +9,16 @@
 #include "Styling/CoreStyle.h"
 #include "UI/SOFMenuStyle.h"
 
+#include "SOFSubsystemAccess.h"
+#include "SOFModManager.h"
+//#include "SOFModInfo.h"
+
+#include "Misc/FileHelper.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "Dom/JsonObject.h"
+
+// Init & Destroy
 void SSOFModManagerWidget::Construct(const FArguments& InArgs)
 {
     Mods = InArgs._InitialMods;
@@ -26,7 +36,7 @@ void SSOFModManagerWidget::Construct(const FArguments& InArgs)
             + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 12)
             [
                 SNew(STextBlock)
-                .Text(FText::FromString("Mod Manager"))
+                .Text(FText::FromString("Mod Manager - SOF 1.0"))
                 .Font(FCoreStyle::GetDefaultFontStyle("Bold", 28)) // Text size !!!
                 .ColorAndOpacity(FLinearColor::White)
             ]
@@ -46,7 +56,7 @@ void SSOFModManagerWidget::Construct(const FArguments& InArgs)
                 + SHorizontalBox::Slot().FillWidth(1.f).Padding(4)
                 [ SNew(SButton).Text(FText::FromString("Re-Scan")).OnClicked(this, &SSOFModManagerWidget::OnRescanClicked) ]
                 + SHorizontalBox::Slot().FillWidth(1.f).Padding(4)
-                [ SNew(SButton).Text(FText::FromString("Mount - all checked mod")).OnClicked(this, &SSOFModManagerWidget::OnMountClicked) ]
+                [ SNew(SButton).Text(FText::FromString("Mount - checked mod")).OnClicked(this, &SSOFModManagerWidget::OnMountClicked) ]
                 + SHorizontalBox::Slot().FillWidth(1.f).Padding(4)
                 [ SNew(SButton).Text(FText::FromString("Unmount - all mods")).OnClicked(this, &SSOFModManagerWidget::OnUnmountClicked) ]
                 + SHorizontalBox::Slot().FillWidth(1.f).Padding(4)
@@ -81,13 +91,13 @@ TSharedRef<SWidget> SSOFModManagerWidget::MakeModRow(int32 Index)
         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4, 0)
         [
             SNew(SCheckBox)
-            .IsChecked(Mods[Index].bEnabled ? ECheckBoxState::Checked : ECheckBoxState::Unchecked)
+            .IsChecked(Mods[Index].bIsEnabled ? ECheckBoxState::Checked : ECheckBoxState::Unchecked)
             .OnCheckStateChanged(this, &SSOFModManagerWidget::OnCheckStateChanged, Index)
         ]
         + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(8, 0)
         [
             SNew(STextBlock)
-            .Text(FText::FromString(Mods[Index].Name))
+            .Text(FText::FromString(Mods[Index].DisplayName))
             .Font(FCoreStyle::GetDefaultFontStyle("Regular", 16)) // Text size !!!
             .ColorAndOpacity(FLinearColor::White)
         ]
@@ -103,7 +113,17 @@ void SSOFModManagerWidget::OnCheckStateChanged(ECheckBoxState NewState, int32 In
 {
     if (Mods.IsValidIndex(Index))
     {
-        Mods[Index].bEnabled = (NewState == ECheckBoxState::Checked);
+        Mods[Index].bIsEnabled = (NewState == ECheckBoxState::Checked);
+
+        if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
+        {
+            if (Mods[Index].bIsEnabled)
+                ModManager->EnableMod(Mods[Index].ModId);
+            else
+                ModManager->DisableMod(Mods[Index].ModId);
+
+            ModManager->SaveModConfiguration();
+        }
     }
 }
 
@@ -131,7 +151,7 @@ FReply SSOFModManagerWidget::OnInfoClicked(int32 Index)
 {
     if (Mods.IsValidIndex(Index))
     {
-        UE_LOG(LogTemp, Log, TEXT("Mod Info: %s - %s"), *Mods[Index].Name, *Mods[Index].Path);
+        UE_LOG(LogTemp, Log, TEXT("Mod Info: %s - %s"), *Mods[Index].DisplayName, *Mods[Index].PakPath);
     }
     return FReply::Handled();
 }
