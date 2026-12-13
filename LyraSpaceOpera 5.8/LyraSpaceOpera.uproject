@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "{F8C4CBD2-4F6F-7618-559B-C08F34CBF28F}",
+	"EngineAssociation": "5.8",
 	"Category": "Samples",
 	"Description": "",
 	"Modules": [
@@ -364,12 +364,10 @@
 			"Name": "PlatformDLC",
 			"Enabled": true
 		},
-
 		{
-  			"Name": "SpaceOperaFramework",
-  			"Enabled": true
+			"Name": "SpaceOperaFramework",
+			"Enabled": true
 		},
-
 		{
 			"Name": "VisualStudioTools",
 			"Enabled": true,

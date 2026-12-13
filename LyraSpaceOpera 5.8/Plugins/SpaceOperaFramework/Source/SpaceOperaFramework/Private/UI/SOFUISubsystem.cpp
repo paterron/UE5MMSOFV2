@@ -180,7 +180,7 @@ void USOFUISubsystem::ShowMainMenu()
     {
         if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
         {
-            //ModManager->ScanForMods();
+            ModManager->ScanForMods();
             //ModManager->EnableMod(TEXT("com.sof.examplefrontier"));
 
             //ModManager->LoadModConfiguration();

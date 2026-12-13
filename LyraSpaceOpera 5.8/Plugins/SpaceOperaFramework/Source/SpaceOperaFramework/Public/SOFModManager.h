@@ -57,6 +57,20 @@ public:
 	//UFUNCTION(BlueprintCallable, Category = "SOF|Weapons")
 	//bool GiveWeaponToPlayer(FName WeaponId);
 
+	// Mods Loading Order
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	bool MoveModUp(const FString& ModId);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
+	bool MoveModDown(const FString& ModId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Mods")
+	TArray<FString> GetLoadOrder() const { return LoadOrder; }
+
+	// Liefert die Mods in der aktuellen Load-Order
+	UFUNCTION(BlueprintPure, Category = "SOF|Mods")
+	TArray<FSOFModInfo> GetFoundModsOrdered() const;
+
 	// Speicher & Laden
 	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
 	void SaveModConfiguration();
@@ -84,6 +98,10 @@ protected:
 private:
 	UPROPERTY()
 	TMap<FString, FSOFModInfo> FoundMods;
+
+	// Reihenfolge der Mods (Load Order)
+	UPROPERTY()
+	TArray<FString> LoadOrder;
 
 	UPROPERTY()
 	TObjectPtr<USOFContentRegistry> ContentRegistry;

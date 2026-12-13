@@ -129,20 +129,60 @@ void SSOFModManagerWidget::OnCheckStateChanged(ECheckBoxState NewState, int32 In
 
 FReply SSOFModManagerWidget::OnUpClicked(int32 Index)
 {
-    if (Index > 0 && Mods.IsValidIndex(Index))
+    /*if (Index > 0 && Mods.IsValidIndex(Index))
     {
         Mods.Swap(Index, Index - 1);
         RebuildList();
+    }
+
+    if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
+    {
+        if (ModManager->MoveModUp(Mods[Index].ModId))
+        {
+            ModManager->SaveModConfiguration(); // falls du die Order auch speichern willst
+            //RefreshModList();
+        }
+    }
+
+    return FReply::Handled();*/
+
+    
+    if (Index > 0 && Mods.IsValidIndex(Index))
+    {
+        if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
+        {
+            if (ModManager->MoveModUp(Mods[Index].ModId))
+            {
+                // Liste aus dem ModManager neu holen (mit korrekter Order)
+                Mods = ModManager->GetFoundModsOrdered();
+                RebuildList();
+                ModManager->SaveModConfiguration();
+            }
+        }
     }
     return FReply::Handled();
 }
 
 FReply SSOFModManagerWidget::OnDownClicked(int32 Index)
 {
-    if (Index < Mods.Num() - 1 && Mods.IsValidIndex(Index))
+    /*if (Index < Mods.Num() - 1 && Mods.IsValidIndex(Index))
     {
         Mods.Swap(Index, Index + 1);
         RebuildList();
+    }
+    return FReply::Handled();*/
+
+    if (Index < Mods.Num() - 1 && Mods.IsValidIndex(Index))
+    {
+        if (USOFModManager* ModManager = FSOFSubsystemAccess::GetModManager())
+        {
+            if (ModManager->MoveModDown(Mods[Index].ModId))
+            {
+                Mods = ModManager->GetFoundModsOrdered();
+                RebuildList();
+                ModManager->SaveModConfiguration();
+            }
+        }
     }
     return FReply::Handled();
 }

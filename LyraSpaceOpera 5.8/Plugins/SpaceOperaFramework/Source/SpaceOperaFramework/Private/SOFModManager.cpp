@@ -82,6 +82,7 @@ void USOFModManager::ScanForMods()
 {
 	// Ohne Pak in PIE testen
 	FoundMods.Empty();
+	LoadOrder.Empty();
 
 	const FString ModsPath = FPaths::ProjectDir() / ModsDirectory;
 	UE_LOG(LogTemp, Warning, TEXT("SOF: Scanning mods in: %s"), *ModsPath);
@@ -116,6 +117,15 @@ void USOFModManager::ScanForMods()
 			*ModInfo.ModId,
 			ModInfo.PakPath.IsEmpty() ? TEXT("none") : *ModInfo.PakPath);
 	}
+
+	// Nach dem Befüllen von FoundMods:
+	for (const auto& Pair : FoundMods)
+	{
+		LoadOrder.Add(Pair.Key);
+	}
+
+	// Optional: Sortierung beibehalten oder aus Config laden
+
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: Scan complete. Found %d mods"), FoundMods.Num());
 
@@ -1007,10 +1017,83 @@ void USOFModManager::UnregisterConsoleCommands()
 	ConsoleCommands.Empty();
 }
 
+// === Mods Loading Order
+bool USOFModManager::MoveModUp(const FString& ModId)
+{
+	const int32 Index = LoadOrder.IndexOfByKey(ModId);
+	if (Index <= 0) // nicht gefunden oder schon ganz oben
+	{
+		return false;
+	}
+
+	LoadOrder.Swap(Index, Index - 1);
+	UE_LOG(LogTemp, Log, TEXT("SOF: Moved mod %s up"), *ModId);
+	return true;
+}
+
+bool USOFModManager::MoveModDown(const FString& ModId)
+{
+	const int32 Index = LoadOrder.IndexOfByKey(ModId);
+	if (Index == INDEX_NONE || Index >= LoadOrder.Num() - 1)
+	{
+		return false;
+	}
+
+	LoadOrder.Swap(Index, Index + 1);
+	UE_LOG(LogTemp, Log, TEXT("SOF: Moved mod %s down"), *ModId);
+	return true;
+}
+
+TArray<FSOFModInfo> USOFModManager::GetFoundModsOrdered() const
+{
+	TArray<FSOFModInfo> Result;
+	for (const FString& ModId : LoadOrder)
+	{
+		if (const FSOFModInfo* Info = FoundMods.Find(ModId))
+		{
+			Result.Add(*Info);
+		}
+	}
+	return Result;
+}
+
 // Speicher & Laden
 void USOFModManager::SaveModConfiguration()
 {
-	TSharedPtr<FJsonObject> Root = MakeShareable(new FJsonObject);
+	TSharedPtr<FJsonObject> RootObject = MakeShareable(new FJsonObject);
+
+	// Enabled Mods
+	TArray<TSharedPtr<FJsonValue>> EnabledArray;
+	for (const FString& ModId : LoadOrder)
+	{
+		if (const FSOFModInfo* Info = FoundMods.Find(ModId))
+		{
+			if (Info->bIsEnabled)
+			{
+				EnabledArray.Add(MakeShareable(new FJsonValueString(ModId)));
+			}
+		}
+	}
+	RootObject->SetArrayField(TEXT("EnabledMods"), EnabledArray);
+
+	// Load Order (komplette Reihenfolge)
+	TArray<TSharedPtr<FJsonValue>> OrderArray;
+	for (const FString& ModId : LoadOrder)
+	{
+		OrderArray.Add(MakeShareable(new FJsonValueString(ModId)));
+	}
+	RootObject->SetArrayField(TEXT("LoadOrder"), OrderArray);
+
+	FString OutputString;
+	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutputString);
+	FJsonSerializer::Serialize(RootObject.ToSharedRef(), Writer);
+
+	const FString ConfigPath = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
+	FFileHelper::SaveStringToFile(OutputString, *ConfigPath);
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Saved mod configuration to %s"), *ConfigPath);
+
+	/*TSharedPtr<FJsonObject> Root = MakeShareable(new FJsonObject);
 
 	TArray<TSharedPtr<FJsonValue>> EnabledArray;
 	for (const auto& Pair : FoundMods)
@@ -1027,12 +1110,58 @@ void USOFModManager::SaveModConfiguration()
 	FJsonSerializer::Serialize(Root.ToSharedRef(), Writer);
 
 	const FString Path = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
-	FFileHelper::SaveStringToFile(OutputString, *Path);
+	FFileHelper::SaveStringToFile(OutputString, *Path);*/
 }
 
 void USOFModManager::LoadModConfiguration()
 {
-	const FString Path = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
+	const FString ConfigPath = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
+
+	FString JsonString;
+	if (!FFileHelper::LoadFileToString(JsonString, *ConfigPath))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: No mod config found at %s"), *ConfigPath);
+		return;
+	}
+
+	TSharedPtr<FJsonObject> RootObject;
+	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonString);
+
+	if (!FJsonSerializer::Deserialize(Reader, RootObject) || !RootObject.IsValid())
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Failed to parse mod config"));
+		return;
+	}
+
+	// Load Order wiederherstellen
+	const TArray<TSharedPtr<FJsonValue>>* OrderArray;
+	if (RootObject->TryGetArrayField(TEXT("LoadOrder"), OrderArray))
+	{
+		TArray<FString> SavedOrder;
+		for (const TSharedPtr<FJsonValue>& Value : *OrderArray)
+		{
+			FString ModId;
+			if (Value->TryGetString(ModId) && FoundMods.Contains(ModId))
+			{
+				SavedOrder.Add(ModId);
+			}
+		}
+
+		// Neue Mods, die nicht in der gespeicherten Order sind, anhängen
+		for (const auto& Pair : FoundMods)
+		{
+			if (!SavedOrder.Contains(Pair.Key))
+			{
+				SavedOrder.Add(Pair.Key);
+			}
+		}
+
+		LoadOrder = SavedOrder;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Loaded mod configuration"));
+
+	/*const FString Path = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
 	FString JsonString;
 	if (!FFileHelper::LoadFileToString(JsonString, *Path)) return;
 
@@ -1055,11 +1184,47 @@ void USOFModManager::LoadModConfiguration()
 				EnableMod(Value->AsString());
 			}
 		}
-	}
+	}*/
 }
 
 void USOFModManager::ApplySavedConfiguration()
 {
+	LoadModConfiguration();
+
+	const FString ConfigPath = FPaths::ProjectSavedDir() / TEXT("Mods/modconfig.json");
+	FString JsonString;
+	if (!FFileHelper::LoadFileToString(JsonString, *ConfigPath))
+	{
+		return;
+	}
+
+	TSharedPtr<FJsonObject> RootObject;
+	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonString);
+	if (!FJsonSerializer::Deserialize(Reader, RootObject) || !RootObject.IsValid())
+	{
+		return;
+	}
+
+	// Zuerst alle deaktivieren
+	DisableAllMods();
+
+	// Dann die gespeicherten in der richtigen Reihenfolge aktivieren
+	const TArray<TSharedPtr<FJsonValue>>* EnabledArray;
+	if (RootObject->TryGetArrayField(TEXT("EnabledMods"), EnabledArray))
+	{
+		for (const TSharedPtr<FJsonValue>& Value : *EnabledArray)
+		{
+			FString ModId;
+			if (Value->TryGetString(ModId))
+			{
+				EnableMod(ModId);
+			}
+		}
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Applied saved mod configuration"));
+
+	/*
 	// Erst scannen, damit FoundMods aktuell ist
 	ScanForMods();
 
@@ -1109,5 +1274,5 @@ void USOFModManager::ApplySavedConfiguration()
 		}
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("SOF: Applied saved mod configuration"));
+	UE_LOG(LogTemp, Log, TEXT("SOF: Applied saved mod configuration"));*/
 }
