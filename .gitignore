@@ -50,6 +50,8 @@ Content/Materials/   # falls sehr groß, sonst auskommentieren
 # !Content/Data/
 # !Content/DataAssets/
 # !Content/Configs/
+!Content/
+!Content/SOF/
 !Content/SOF/**
 !Content/**
 
