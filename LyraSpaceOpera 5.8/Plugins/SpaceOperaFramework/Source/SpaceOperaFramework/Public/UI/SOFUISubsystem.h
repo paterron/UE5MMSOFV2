@@ -9,6 +9,8 @@
 #include "UI/SOFModManagerWidget.h"
 #include "UI/SOFCharacterSelectionWidget.h"
 #include "UI/SOFProfessionSelectionWidget.h"
+#include "UI/SOFStartupWidget.h"
+#include "UI/SOFCreditsWidget.h"
 
 #include "SOFGenericSlateWrapper.h"
 #include <CommonActivatableWidget.h>
@@ -38,12 +40,16 @@ public:
     void ShowCharacterSelectionMenu();
     void ShowProfessionSelectionMenu();
     void ShowModManagerMenu();
+    void ShowStartupMenu();
+    void ShowCreditsMenu();
 
     UFUNCTION(BlueprintCallable, Category = "SOF|UI")
     void HideMainMenu();
 	void HideCharacterSelectionMenu();
 	void HideProfessionSelectionMenu();
 	void HideModManagerMenu();
+    void HideStartupMenu();
+    void HideCreditsMenu();
 
     //void OpenModManager();
 
@@ -114,14 +120,18 @@ private:
     UPROPERTY()
     TObjectPtr<USOFGenericSlateWrapper> ModManagerWrapper = nullptr;
 
+    UPROPERTY()
+    TObjectPtr<USOFGenericSlateWrapper> StartupWrapper = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<USOFGenericSlateWrapper> CreditsWrapper = nullptr;
 
     TSharedPtr<SSOFMainMenuWidget> MainMenuWidget;
-    //UPROPERTY()
-    //TObjectPtr<UCommonActivatableWidget> MainMenuWidget;
-
     TSharedPtr<SSOFCharacterSelectionWidget> CharacterSelectionWidget;
     TSharedPtr<SSOFProfessionSelectionWidget> ProfessionSelectionWidget;
     TSharedPtr<SSOFModManagerWidget> ModManagerWidget;
+    TSharedPtr<SSOFStartupWidget> StartupWidget;
+    TSharedPtr<SSOFCreditsWidget> CreditsWidget;
 
     FTimerHandle CameraTimerHandle;
     float CameraPanTime = 0.f;

@@ -100,15 +100,15 @@ void SSOFProfessionSelectionWidget::Construct(const FArguments& InArgs)
 						+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
 						[
 							SNew(SSOFButton)
-								.Text(FText::FromString(TEXT("BACK")))
-								.OnClicked(this, &SSOFProfessionSelectionWidget::OnBackClicked)
+								.Text(FText::FromString(TEXT("CONTINUE")))
+								.OnClicked(this, &SSOFProfessionSelectionWidget::OnContinueClicked)
 						]
 						+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
 						[
 							SNew(SSOFButton)
-								.Text(FText::FromString(TEXT("CONTINUE")))
-								.OnClicked(this, &SSOFProfessionSelectionWidget::OnContinueClicked)
-						]
+								.Text(FText::FromString(TEXT("BACK")))
+								.OnClicked(this, &SSOFProfessionSelectionWidget::OnBackClicked)
+						]		
 				]
 		];
 

@@ -8,9 +8,11 @@ UENUM(BlueprintType)
 enum class ESOFMenuBackgroundType : uint8
 {
 	FrontEnd            UMETA(DisplayName = "Front End"),
+	Startup				UMETA(DisplayName = "Startup"),
 	CharacterSelection  UMETA(DisplayName = "Character Selection"),
 	ProfessionSelection UMETA(DisplayName = "Profession Selection"),
 	ModManager          UMETA(DisplayName = "Mod Manager"),
+	Credits             UMETA(DisplayName = "Credits"),
 	Loading             UMETA(DisplayName = "Loading")
 };
 

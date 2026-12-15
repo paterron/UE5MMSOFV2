@@ -1,5 +1,8 @@
 ﻿#include "UI/SOFUISubsystem.h"
 #include "UI/SOFMainMenuWidget.h"
+#include "UI/SOFStartupWidget.h"
+#include "UI/SOFCreditsWidget.h"
+
 #include "UI/SOFMenuStyle.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -332,24 +335,30 @@ void USOFUISubsystem::ShowMainMenu()
         .LogoTexture(LogoTex)
         .OnPlayClicked(FSimpleDelegate::CreateLambda([this]()
             {
+                // Startup
                 HideMainMenu();
-                ShowCharacterSelectionMenu();
+                ShowStartupMenu();
             }))
         .OnOptionsClicked(FSimpleDelegate::CreateLambda([this]()
             {
+                // Options
                 OpenLyraOptions();
             }))
         .OnModManagerClicked(FSimpleDelegate::CreateLambda([this]()
             {
+                // Mod Manager
                 HideMainMenu();
                 ShowModManagerMenu();
             }))
-        .OnCreditsClicked(FSimpleDelegate::CreateLambda([]()
+        .OnCreditsClicked(FSimpleDelegate::CreateLambda([this]()
             {
-                UE_LOG(LogTemp, Log, TEXT("SOF: Credits clicked"));
+                // Credits
+                HideMainMenu();
+                ShowCreditsMenu();
             }))
         .OnQuitClicked(FSimpleDelegate::CreateLambda([this]()
             {
+                // Quit
                 if (UGameInstance* GameInst = GetGameInstance())
                 {
                     if (APlayerController* Controller = GameInst->GetFirstLocalPlayerController())
@@ -602,7 +611,8 @@ void USOFUISubsystem::ShowCharacterSelectionMenu()
         HideCharacterSelectionMenu();
 
 		// Back to Main Menu
-        ShowMainMenu();
+        //ShowMainMenu();
+        ShowStartupMenu();
     });
 
     // Continue Button
@@ -1307,6 +1317,67 @@ void USOFUISubsystem::PreviewSelectedCharacter()
     }
 }
 
+// == Startup Menu ===
+void USOFUISubsystem::ShowStartupMenu()
+{
+    if (StartupWrapper && StartupWrapper->IsActivated()) return;
+
+    LoadMenuBackgroundByType(ESOFMenuBackgroundType::Startup, TEXT("/Game/SOF/L_SOFStartup"));
+
+    TArray<FSOFSaveEntry> Saves;
+    // TODO: echte Saves laden
+    // Saves.Add({ TEXT("Slot1"), TEXT("Save 1 - Station Alpha"), TEXT("2026-12-15") });
+
+    StartupWidget = SNew(SSOFStartupWidget)
+        .SaveEntries(Saves)
+        .OnNewGame(FSimpleDelegate::CreateLambda([this]()
+            {
+                HideStartupMenu();
+                ShowCharacterSelectionMenu();
+            }))
+        .OnContinue(FSimpleDelegate::CreateLambda([this]()
+            {
+                // Continue Logik
+            }))
+        .OnBack(FSimpleDelegate::CreateLambda([this]()
+            {
+                HideStartupMenu();
+                ShowMainMenu();
+            }));
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, StartupWidget.ToSharedRef(), StartupWrapper);
+}
+
+// === Show Credits Menu === 
+void USOFUISubsystem::ShowCreditsMenu()
+{
+    if (CreditsWrapper && CreditsWrapper->IsActivated()) return;
+
+    LoadMenuBackgroundByType(ESOFMenuBackgroundType::Credits, TEXT("/Game/SOF/L_SOFCredits"));
+
+    TArray<FSOFCreditEntry> Credits;
+    Credits.Add({ TEXT("Lead Developer"), TEXT("Froschzeichen_paterron") });
+    Credits.Add({ TEXT("Game Design"), TEXT("Your Name") });
+    Credits.Add({ TEXT("Special Thanks"), TEXT("Community") });
+
+    CreditsWidget = SNew(SSOFCreditsWidget)
+        .Credits(Credits)
+        .OnFinished(FSimpleDelegate::CreateLambda([this]()
+            {
+                HideCreditsMenu();
+                ShowMainMenu();
+            }))
+        .OnSkip(FSimpleDelegate::CreateLambda([this]()
+            {
+                HideCreditsMenu();
+                ShowMainMenu();
+            }));
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    PushSlateToLayer(MenuLayer, CreditsWidget.ToSharedRef(), CreditsWrapper);
+}
+
 // === Hide ===
 void USOFUISubsystem::HideMainMenu()
 {
@@ -1325,6 +1396,8 @@ void USOFUISubsystem::HideMainMenu()
     //    MainMenuWidget.Reset();
     //}
 
+    if (!MainMenuWrapper) return;
+
     const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
     RemoveSlateFromLayer(MenuLayer, MainMenuWrapper);
     MainMenuWidget.Reset();
@@ -1339,6 +1412,8 @@ void USOFUISubsystem::HideCharacterSelectionMenu()
     //    GEngine->GameViewport->RemoveViewportWidgetContent(CharacterSelectionWidget.ToSharedRef());
     //    CharacterSelectionWidget.Reset();
     //}
+
+    if (!CharacterSelectionWrapper) return;
 
     const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
     RemoveSlateFromLayer(MenuLayer, CharacterSelectionWrapper);
@@ -1355,6 +1430,8 @@ void USOFUISubsystem::HideProfessionSelectionMenu()
     //    ProfessionSelectionWidget.Reset();
     //}
 
+    if (!ProfessionSelectionWrapper) return;
+
     const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
     RemoveSlateFromLayer(MenuLayer, ProfessionSelectionWrapper);
     ProfessionSelectionWidget.Reset();
@@ -1370,9 +1447,33 @@ void USOFUISubsystem::HideModManagerMenu()
     //    ModManagerWidget.Reset();
     //}
 
+    if (!ModManagerWrapper) return;
+
     const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
     RemoveSlateFromLayer(MenuLayer, ModManagerWrapper);
     ModManagerWidget.Reset();
+}
+
+void USOFUISubsystem::HideStartupMenu()
+{
+    UnloadMenuBackground();
+
+    if (!StartupWrapper) return;
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    RemoveSlateFromLayer(MenuLayer, StartupWrapper);
+    StartupWidget.Reset();
+}
+
+void USOFUISubsystem::HideCreditsMenu()
+{
+    UnloadMenuBackground();
+
+    if (!CreditsWrapper) return;
+
+    const FGameplayTag MenuLayer = FGameplayTag::RequestGameplayTag(FName("UI.Layer.Menu"));
+    RemoveSlateFromLayer(MenuLayer, CreditsWrapper);
+    CreditsWidget.Reset();
 }
 
 // === Mod Manager Menu ===

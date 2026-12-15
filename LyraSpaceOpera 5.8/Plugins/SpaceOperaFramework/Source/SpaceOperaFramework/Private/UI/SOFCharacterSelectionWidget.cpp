@@ -104,15 +104,15 @@ void SSOFCharacterSelectionWidget::Construct(const FArguments& InArgs)
                         + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
                         [
                             SNew(SSOFButton)
-                                .Text(FText::FromString(TEXT("BACK")))
-                                .OnClicked(this, &SSOFCharacterSelectionWidget::OnBackClicked)
+                                .Text(FText::FromString(TEXT("CONTINUE")))
+                                .OnClicked(this, &SSOFCharacterSelectionWidget::OnContinueClicked)
                         ]
                         + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)
                         [
                             SNew(SSOFButton)
-                                .Text(FText::FromString(TEXT("CONTINUE")))
-                                .OnClicked(this, &SSOFCharacterSelectionWidget::OnContinueClicked)
-                        ]
+                                .Text(FText::FromString(TEXT("BACK")))
+                                .OnClicked(this, &SSOFCharacterSelectionWidget::OnBackClicked)
+                        ]   
                 ]
         ];
 

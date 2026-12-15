@@ -134,4 +134,20 @@ void FSOFMenuStyle::Create()
 
     // Panel
     SOFStyleInstance->Set("SOFPanel", new FSlateRoundedBoxBrush(FLinearColor(0.02f, 0.04f, 0.08f, 0.82f), 8.0f));
+
+    // Colors
+    SOFStyleInstance->Set("SOF.Color.Primary", FLinearColor(0.25f, 0.70f, 1.00f));          // Hellblau
+    SOFStyleInstance->Set("SOF.Color.PrimaryDark", FLinearColor(0.12f, 0.28f, 0.48f));
+    SOFStyleInstance->Set("SOF.Color.PrimaryHover", FLinearColor(0.35f, 0.75f, 1.00f));
+
+    SOFStyleInstance->Set("SOF.Color.Panel", FLinearColor(0.02f, 0.04f, 0.08f, 0.82f));
+    SOFStyleInstance->Set("SOF.Color.PanelBorder", FLinearColor(0.15f, 0.25f, 0.35f, 0.6f));
+
+    SOFStyleInstance->Set("SOF.Color.Text", FLinearColor(0.85f, 0.95f, 1.00f));
+    SOFStyleInstance->Set("SOF.Color.TextSecondary", FLinearColor(0.65f, 0.75f, 0.85f));
+    SOFStyleInstance->Set("SOF.Color.TextDisabled", FLinearColor(0.45f, 0.50f, 0.55f));
+
+    SOFStyleInstance->Set("SOF.Color.Accent", FLinearColor(0.30f, 0.85f, 0.65f));          // Grünlich
+    SOFStyleInstance->Set("SOF.Color.Warning", FLinearColor(1.00f, 0.65f, 0.20f));
+    SOFStyleInstance->Set("SOF.Color.Error", FLinearColor(0.90f, 0.30f, 0.30f));
 }
