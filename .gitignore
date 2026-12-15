@@ -23,9 +23,7 @@ Build/
 # === Große Content-Dateien (lokal lassen) ===
 # Häufigste große Asset-Typen
 *.uasset
-!Content/SOF/DA_*.uasset
 *.umap
-!Content/L_*.umap
 *.uexp
 *.ubulk
 *.uptnl
@@ -52,8 +50,8 @@ Content/Materials/   # falls sehr groß, sonst auskommentieren
 # !Content/Data/
 # !Content/DataAssets/
 # !Content/Configs/
-!Content/
-!Content/SOF/
+!Content/SOF/**
+!Content/**
 
 # === Sonstiges ===
 *.log
