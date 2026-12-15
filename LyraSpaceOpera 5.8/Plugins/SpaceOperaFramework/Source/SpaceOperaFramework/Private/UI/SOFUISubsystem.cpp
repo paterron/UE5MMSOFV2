@@ -40,6 +40,8 @@
 #include "SOFCharacterSelectionSubsystem.h"
 #include "SOFProfessionSelectionSubsystem.h"
 
+#include "SOFSaveManager.h"
+
 // 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -728,6 +730,24 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
             }
         }
 
+        // Speichern
+        if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+        {
+            SaveMgr->SaveGame(TEXT("Slot1"));
+        }
+
+        /*
+        // Laden
+        if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+        {
+            SaveMgr->LoadGame(TEXT("Slot1"));
+        }
+
+        // Alle Slots
+        TArray<FString> Slots = SaveMgr->GetAllSaveSlots();
+        */
+
+
         // Widget schließen
         HideProfessionSelectionMenu();
 
@@ -1338,6 +1358,12 @@ void USOFUISubsystem::ShowStartupMenu()
         .OnContinue(FSimpleDelegate::CreateLambda([this]()
             {
                 // Continue Logik
+                // Laden
+                if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+                {
+                    SaveMgr->LoadGame(TEXT("Slot1"));
+                }
+
             }))
         .OnBack(FSimpleDelegate::CreateLambda([this]()
             {
