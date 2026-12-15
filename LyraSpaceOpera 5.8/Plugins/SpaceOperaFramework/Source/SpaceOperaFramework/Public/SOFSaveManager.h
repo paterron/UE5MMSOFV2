@@ -32,6 +32,18 @@ public:
     UFUNCTION(BlueprintCallable, Category = "SOF|Save")
     FString GetNextFreeSlotName() const;
 
+    UFUNCTION(BlueprintCallable, Category = "SOF|Save")
+    bool TryLoadGame(const FString& SlotName, FString& OutError);
+
+    UFUNCTION(BlueprintCallable, Category = "SOF|Save")
+    bool ValidateSave(const FString& SlotName) const;
+
+    UFUNCTION(BlueprintCallable, Category = "SOF|Save")
+    void DeleteCorruptedSaves();
+
 private:
     static const FString SaveDirectory;
+
+    static FString CalculateChecksum(const USOFPlayerSaveGame* Save);
+    bool ValidateChecksum(const USOFPlayerSaveGame* Save) const;
 };

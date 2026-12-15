@@ -114,6 +114,12 @@ void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
         //ModManager->SaveModConfiguration();
     }*/
+
+    // Corrupte Speicherstände löschen
+    if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+    {
+        SaveMgr->DeleteCorruptedSaves();
+    }
 }
 
 void USOFUISubsystem::HookLyraEscWidget()
@@ -745,7 +751,6 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
                 UE_LOG(LogTemp, Log, TEXT("SOF: Created new save slot: %s"), *NewSlot);
             }
         }
-
 
         /*
         // Laden
@@ -1441,7 +1446,7 @@ void USOFUISubsystem::ShowStartupMenu()
             }))
         .OnLoadSave(FOnSaveLoadRequested::CreateLambda([this](const FString& SlotName)
             {
-                if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+                /*if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
                 {
                     if (SaveMgr->LoadGame(SlotName))
                     {
@@ -1452,6 +1457,23 @@ void USOFUISubsystem::ShowStartupMenu()
                     else
                     {
                         UE_LOG(LogTemp, Warning, TEXT("SOF: Failed to load save %s"), *SlotName);
+                    }
+                }*/
+
+                if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+                {
+                    FString Error;
+                    if (SaveMgr->TryLoadGame(SlotName, Error))
+                    {
+                        HideStartupMenu();
+                        UE_LOG(LogTemp, Log, TEXT("SOF: Loaded save %s"), *SlotName);
+                        // TODO: Level starten
+                    }
+                    else
+                    {
+                        UE_LOG(LogTemp, Error, TEXT("SOF: Load failed for %s: %s"), *SlotName, *Error);
+                        // Optional: Slot löschen oder Benutzer warnen
+                        SaveMgr->DeleteSave(SlotName);
                     }
                 }
             }))

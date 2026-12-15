@@ -24,6 +24,12 @@ public:
 
     UPROPERTY(VisibleAnywhere, Category = "Save")
     int32 PlayTimeSeconds = 0;
+
+    UPROPERTY(VisibleAnywhere)
+    int32 SaveVersion = 1; // Version
+
+    UPROPERTY(VisibleAnywhere)
+    FString Checksum;
 };
 
 // Speichern als JSON
