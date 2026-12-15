@@ -24,9 +24,8 @@ Build/
 # Häufigste große Asset-Typen
 *.uasset
 !Content/SOF/DA_*.uasset
-!Content/L_*.umap
-
 *.umap
+!Content/L_*.umap
 *.uexp
 *.ubulk
 *.uptnl
