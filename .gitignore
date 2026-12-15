@@ -52,6 +52,7 @@ Content/Materials/   # falls sehr groß, sonst auskommentieren
 # !Content/Configs/
 !**/Content/SOF/Test/DA_*.uasset
 !**/Content/SOF/L_*.umap
+!**/Plugins/SpaceOperaFramework/Content/**
 
 # === Sonstiges ===
 *.log
