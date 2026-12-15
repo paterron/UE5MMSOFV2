@@ -88,3 +88,20 @@ bool USOFSaveManager::DeleteSave(const FString& SlotName)
 {
     return UGameplayStatics::DeleteGameInSlot(SaveDirectory / SlotName, 0);
 }
+
+FString USOFSaveManager::GetNextFreeSlotName() const
+{
+    TArray<FString> Existing = GetAllSaveSlots();
+
+    for (int32 i = 1; i <= 99; ++i)
+    {
+        const FString Candidate = FString::Printf(TEXT("Slot%d"), i);
+        if (!Existing.Contains(Candidate))
+        {
+            return Candidate;
+        }
+    }
+
+    // Fallback
+    return FString::Printf(TEXT("Slot_%s"), *FGuid::NewGuid().ToString().Left(8));
+}

@@ -5,6 +5,7 @@
 
 #include "DATA/SOFMenuBackgroundDefinition.h"
 #include "SOFModManager.h"
+#include "SOFSaveManager.h"
 
 #include "UI/SOFModManagerWidget.h"
 #include "UI/SOFCharacterSelectionWidget.h"

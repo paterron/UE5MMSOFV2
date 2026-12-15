@@ -29,6 +29,9 @@ public:
     UPROPERTY()
     TObjectPtr<USOFPlayerSaveGame> CurrentSave;
 
+    UFUNCTION(BlueprintCallable, Category = "SOF|Save")
+    FString GetNextFreeSlotName() const;
+
 private:
     static const FString SaveDirectory;
 };

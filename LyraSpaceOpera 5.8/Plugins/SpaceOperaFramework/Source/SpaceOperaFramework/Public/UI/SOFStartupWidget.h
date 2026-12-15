@@ -10,6 +10,8 @@ struct FSOFSaveEntry
     FString DateTime;
 };
 
+DECLARE_DELEGATE_OneParam(FOnSaveLoadRequested, const FString& /*SlotName*/);
+
 class SSOFStartupWidget : public SCompoundWidget
 {
 public:
@@ -19,9 +21,10 @@ public:
         SLATE_EVENT(FSimpleDelegate, OnContinue)
         SLATE_EVENT(FOnClicked, OnLoadClicked)          // optional, falls du den Index brauchst
         SLATE_EVENT(FSimpleDelegate, OnBack)
+        SLATE_EVENT(FOnSaveLoadRequested, OnLoadSave)
     SLATE_END_ARGS()
 
-    void Construct(const FArguments& InArgs);
+    void Construct(const FArguments& InArgs);   
 
 private:
     TArray<FSOFSaveEntry> SaveEntries;

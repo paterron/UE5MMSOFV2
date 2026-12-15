@@ -8,12 +8,15 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/CoreStyle.h"
 
+FOnSaveLoadRequested OnLoadSaveDelegate;
+
 void SSOFStartupWidget::Construct(const FArguments& InArgs)
 {
     SaveEntries = InArgs._SaveEntries;
     OnNewGameDelegate = InArgs._OnNewGame;
     OnContinueDelegate = InArgs._OnContinue;
     OnBackDelegate = InArgs._OnBack;
+    OnLoadSaveDelegate = InArgs._OnLoadSave;
 
     ChildSlot
     [
@@ -67,7 +70,7 @@ void SSOFStartupWidget::Construct(const FArguments& InArgs)
                     ]
 
                     // Scrollable Save List
-                    + SVerticalBox::Slot().FillHeight(1.f).MaxHeight(220.f)
+                    + SVerticalBox::Slot().FillHeight(1.f).MaxHeight(420.f) // Maximale Größe der Speicherständeliste
                     [
                         SNew(SScrollBox)
                         + SScrollBox::Slot()
@@ -152,10 +155,15 @@ FReply SSOFStartupWidget::OnBackClicked()
 
 FReply SSOFStartupWidget::OnSaveEntryClicked(int32 Index)
 {
+    //if (SaveEntries.IsValidIndex(Index))
+    //{
+    //    UE_LOG(LogTemp, Log, TEXT("SOF: Load save %s"), *SaveEntries[Index].SlotName);
+        // Hier später den eigentlichen Load-Callback aufrufen
+    //}
     if (SaveEntries.IsValidIndex(Index))
     {
-        UE_LOG(LogTemp, Log, TEXT("SOF: Load save %s"), *SaveEntries[Index].SlotName);
-        // Hier später den eigentlichen Load-Callback aufrufen
+        OnLoadSaveDelegate.ExecuteIfBound(SaveEntries[Index].SlotName);
     }
+
     return FReply::Handled();
 }

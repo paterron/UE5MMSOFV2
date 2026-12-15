@@ -731,10 +731,21 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
         }
 
         // Speichern
+        //if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+        //{
+        //    SaveMgr->SaveGame(TEXT("Slot1"));
+        //}
+
+        // Neuen freien Save - Slot anlegen und speichern
         if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
         {
-            SaveMgr->SaveGame(TEXT("Slot1"));
+            const FString NewSlot = SaveMgr->GetNextFreeSlotName();
+            if (SaveMgr->SaveGame(NewSlot))
+            {
+                UE_LOG(LogTemp, Log, TEXT("SOF: Created new save slot: %s"), *NewSlot);
+            }
         }
+
 
         /*
         // Laden
@@ -1347,6 +1358,58 @@ void USOFUISubsystem::ShowStartupMenu()
     TArray<FSOFSaveEntry> Saves;
     // TODO: echte Saves laden
     // Saves.Add({ TEXT("Slot1"), TEXT("Save 1 - Station Alpha"), TEXT("2026-12-15") });
+    /*if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+    {
+        TArray<FString> SlotNames = SaveMgr->GetAllSaveSlots();
+
+        for (const FString& SlotName : SlotNames)
+        {
+            FSOFSaveEntry Entry;
+            Entry.SlotName = SlotName;
+            Entry.DisplayName = SlotName;
+
+            // Optional: Datum aus dem Save holen
+            if (UGameplayStatics::DoesSaveGameExist(TEXT("SOF/Saves/") + SlotName, 0))
+            {
+                if (USOFPlayerSaveGame* Save = Cast<USOFPlayerSaveGame>(
+                    UGameplayStatics::LoadGameFromSlot(TEXT("SOF/Saves/") + SlotName, 0)))
+                {
+                    Entry.DisplayName = FString::Printf(TEXT("%s  (%s)"),
+                        *SlotName,
+                        *Save->LastSaved.ToString(TEXT("%d.%m.%Y %H:%M")));
+                }
+            }
+
+            Saves.Add(Entry);
+        }
+    }*/
+    // Echte Saves laden
+    if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+    {
+        TArray<FString> SlotNames = SaveMgr->GetAllSaveSlots();
+
+        for (const FString& SlotName : SlotNames)
+        {
+            FSOFSaveEntry Entry;
+            Entry.SlotName = SlotName;
+            Entry.DisplayName = SlotName;
+
+            // Datum aus dem Save holen
+            const FString FullSlot = TEXT("SOF/Saves/") + SlotName;
+            if (UGameplayStatics::DoesSaveGameExist(FullSlot, 0))
+            {
+                if (USOFPlayerSaveGame* Save = Cast<USOFPlayerSaveGame>(
+                    UGameplayStatics::LoadGameFromSlot(FullSlot, 0)))
+                {
+                    Entry.DisplayName = FString::Printf(TEXT("%s   %s"),
+                        *SlotName,
+                        *Save->LastSaved.ToString(TEXT("%d.%m.%Y %H:%M")));
+                }
+            }
+
+            Saves.Add(Entry);
+        }
+    }
 
     StartupWidget = SNew(SSOFStartupWidget)
         .SaveEntries(Saves)
@@ -1359,11 +1422,38 @@ void USOFUISubsystem::ShowStartupMenu()
             {
                 // Continue Logik
                 // Laden
+                //if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+                //{
+                //    SaveMgr->LoadGame(TEXT("Slot1"));
+                //}
+                
+                // Continue = letzten Save laden
                 if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
                 {
-                    SaveMgr->LoadGame(TEXT("Slot1"));
+                    TArray<FString> Slots = SaveMgr->GetAllSaveSlots();
+                    if (Slots.Num() > 0)
+                    {
+                        SaveMgr->LoadGame(Slots.Last());
+                        HideStartupMenu();
+                        // TODO: Level starten
+                    }
                 }
-
+            }))
+        .OnLoadSave(FOnSaveLoadRequested::CreateLambda([this](const FString& SlotName)
+            {
+                if (USOFSaveManager* SaveMgr = GetGameInstance()->GetSubsystem<USOFSaveManager>())
+                {
+                    if (SaveMgr->LoadGame(SlotName))
+                    {
+                        HideStartupMenu();
+                        // TODO: Level starten / Continue Flow
+                        UE_LOG(LogTemp, Log, TEXT("SOF: Loaded save %s"), *SlotName);
+                    }
+                    else
+                    {
+                        UE_LOG(LogTemp, Warning, TEXT("SOF: Failed to load save %s"), *SlotName);
+                    }
+                }
             }))
         .OnBack(FSimpleDelegate::CreateLambda([this]()
             {
