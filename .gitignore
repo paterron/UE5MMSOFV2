@@ -50,10 +50,8 @@ Content/Materials/   # falls sehr groß, sonst auskommentieren
 # !Content/Data/
 # !Content/DataAssets/
 # !Content/Configs/
-!Content/
-!Content/SOF/
-!Content/SOF/**
-!Content/**
+!**/Content/SOF/Test/DA_*.uasset
+!**/Content/SOF/L_*.umap
 
 # === Sonstiges ===
 *.log
