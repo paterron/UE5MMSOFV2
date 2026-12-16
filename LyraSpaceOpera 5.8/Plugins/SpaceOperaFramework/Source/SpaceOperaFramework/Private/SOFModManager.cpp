@@ -27,6 +27,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "SOFQuestSubsystem.h"
+#include "SOFLevelLoader.h"
 
 // Standardverzeichnisse für das Scannen von Assets
 //static const TArray<FString> ScanDirectories = {
@@ -431,6 +432,15 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 	{
 		ContentRegistry->RegisterMenuBackground(ModInfo.ModId, Bg);
 	}
+
+	// Mod Level
+	TArray<USOFLevelDefinition*> Levels =
+		LoadAssetsOfType<USOFLevelDefinition>(SearchRoot, FName("SOFLevel"));
+	for (USOFLevelDefinition* Lev : Levels)
+	{
+		ContentRegistry->RegisterLevel(ModInfo.ModId, Lev);
+	}
+
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters, %d professions, %d quests, %d npcs, %d backgrounds from mod %s"),
 		Weapons.Num(), Planets.Num(), Items.Num(), Factions.Num(), Characters.Num(), Professions.Num(), Quests.Num(), Npcs.Num(), Backgrounds.Num(), *ModInfo.ModId);
@@ -975,6 +985,27 @@ void USOFModManager::RegisterConsoleCommands()
 			}),
 		ECVF_Default
 	));
+
+	// === Load Mod Level ===
+	IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.TravelToLevel"),
+		TEXT("Travel to a registered level by ID"),
+		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+			{
+				if (Args.Num() < 1) return;
+
+				if (UWorld* World = GEngine->GetCurrentPlayWorld())
+				{
+					if (UGameInstance* GI = World->GetGameInstance())
+					{
+						if (USOFLevelLoader* Loader = GI->GetSubsystem<USOFLevelLoader>())
+						{
+							Loader->TravelToLevelById(FName(*Args[0]));
+						}
+					}
+				}
+			})
+	);
 
 	// Actions
 	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(

@@ -25,7 +25,7 @@ public:
 
 	// === Start Quest ===
 	/** Origin / Starter Quest, die bei Spielstart automatisch gestartet wird */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Profession")
 	FName StarterQuestId;
 
 	// === Attributes ===
@@ -53,6 +53,14 @@ public:
 	// === Tags ===
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tags")
 	TArray<FName> Tags;
+
+	// Star conditions: StartLevel, StartQuest
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Profession")
+	FName StartLevelId;
+
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Profession")
+	//FName StarterQuestId;
+
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override
 	{

@@ -5,10 +5,30 @@
 #include "SOFContentRegistry.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
+#include "SOFLevelLoader.h"
 
 void USOFLevelLoader::TravelToPlanet(USOFPlanetDefinition* Planet)
 {
-	if (!Planet)
+	if (!Planet || Planet->Level.IsNull())
+	{
+		OnPlanetLoadFailed.Broadcast(Planet);
+		return;
+	}
+
+	// Sicherheit: Nur laden, wenn das Level aus einem gemounteten Pak oder dem Hauptprojekt kommt
+	FString LevelPath = Planet->Level.ToSoftObjectPath().ToString();
+
+	// Optional: Whitelist / Prüfung, dass der Pfad mit /Game/ oder /PakChunk/ beginnt
+	if (!LevelPath.StartsWith(TEXT("/Game/")) && !LevelPath.Contains(TEXT("/Mods/")))
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Blocked invalid level path: %s"), *LevelPath);
+		OnPlanetLoadFailed.Broadcast(Planet);
+		return;
+	}
+
+	PerformTravel(Planet);
+
+	/*if (!Planet)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("SOF: TravelToPlanet called with null planet"));
 		return;
@@ -21,11 +41,34 @@ void USOFLevelLoader::TravelToPlanet(USOFPlanetDefinition* Planet)
 		return;
 	}
 
-	PerformTravel(Planet);
+	PerformTravel(Planet);*/
 }
 
 void USOFLevelLoader::TravelToPlanetById(FName PlanetId)
 {
+	USOFPlanetDefinition* Planet = nullptr;
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+		{
+			if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+			{
+				Planet = Registry->FindPlanet(PlanetId);
+			}
+		}
+	}
+
+	if (!Planet)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Planet '%s' not found in registry"), *PlanetId.ToString());
+		OnPlanetLoadFailed.Broadcast(nullptr);
+		return;
+	}
+
+	TravelToPlanet(Planet);
+
+	/*
 	USOFModManager* ModManager = GetGameInstance()->GetSubsystem<USOFModManager>();
 	USOFContentRegistry* Registry = ModManager ? ModManager->GetContentRegistry() : nullptr;
 
@@ -42,7 +85,7 @@ void USOFLevelLoader::TravelToPlanetById(FName PlanetId)
 		return;
 	}
 
-	TravelToPlanet(Planet);
+	TravelToPlanet(Planet);*/
 }
 
 //void USOFLevelLoader::PerformTravel(USOFPlanetDefinition* Planet)
@@ -78,6 +121,21 @@ void USOFLevelLoader::PerformTravel(USOFPlanetDefinition* Planet)
 {
 	CurrentPlanet = Planet;
 
+	FString LevelName = Planet->Level.ToSoftObjectPath().GetLongPackageName();
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Traveling to planet '%s' -> %s"),
+		*Planet->PlanetId.ToString(), *LevelName);
+
+	UGameplayStatics::OpenLevel(this, FName(*LevelName));
+
+	OnPlanetLoaded.Broadcast(Planet);
+
+	// Beispiel laden
+	//LevelLoader->TravelToPlanetById(TEXT("NewEden"));
+
+
+	/*CurrentPlanet = Planet;
+
 	FSoftObjectPath LevelPath = Planet->Level.ToSoftObjectPath();
 
 	// Asynchron laden
@@ -95,7 +153,7 @@ void USOFLevelLoader::PerformTravel(USOFPlanetDefinition* Planet)
 
 			UGameplayStatics::OpenLevel(this, FName(*LevelName));
 			OnPlanetLoaded.Broadcast(Planet);
-		}));
+		}));*/
 }
 
 // Optional: Seamless Travel / Sublevel
@@ -107,3 +165,47 @@ void USOFLevelLoader::PerformTravel(USOFPlanetDefinition* Planet)
 //	StreamingLevel->SetShouldBeLoaded(true);
 //	StreamingLevel->SetShouldBeVisible(true);
 //}
+
+// Load Mod Level 
+void USOFLevelLoader::TravelToLevelById(FName LevelId)
+{
+	USOFLevelDefinition* LevelDef = nullptr;
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+		{
+			if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+			{
+				LevelDef = Registry->FindLevel(LevelId);
+			}
+		}
+	}
+
+	if (!LevelDef)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Level '%s' not found"), *LevelId.ToString());
+		return;
+	}
+
+	TravelToLevel(LevelDef);
+}
+
+void USOFLevelLoader::TravelToLevel(USOFLevelDefinition* LevelDef)
+{
+	if (!LevelDef || LevelDef->Level.IsNull()) return;
+
+	FString LevelPath = LevelDef->Level.ToSoftObjectPath().ToString();
+
+	// Sicherheit: Nur erlaubte Pfade
+	if (!LevelPath.StartsWith(TEXT("/Game/")) && !LevelPath.Contains(TEXT("/Mods/")))
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Blocked invalid level path: %s"), *LevelPath);
+		return;
+	}
+
+	FString LevelName = LevelDef->Level.ToSoftObjectPath().GetLongPackageName();
+	UE_LOG(LogTemp, Log, TEXT("SOF: Traveling to level '%s' -> %s"), *LevelDef->LevelId.ToString(), *LevelName);
+
+	UGameplayStatics::OpenLevel(this, FName(*LevelName));
+}

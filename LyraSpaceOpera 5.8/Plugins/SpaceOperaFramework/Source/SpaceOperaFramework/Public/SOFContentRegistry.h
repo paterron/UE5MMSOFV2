@@ -1,4 +1,5 @@
 // Fill out your copyright notice in the Description page of Project Settings.
+// Froschzeichen_paterron
 
 #pragma once
 
@@ -13,6 +14,8 @@
 #include "DATA/SOFNpcDefinition.h"
 #include "DATA/SOFProfessionDefinition.h"
 #include "DATA/SOFMenuBackgroundDefinition.h"
+#include "DATA/SOFLevelDefinition.h"
+
 #include "SOFContentRegistry.generated.h"
 
 UCLASS(BlueprintType)
@@ -139,6 +142,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	TArray<USOFMenuBackgroundDefinition*> GetAllMenuBackgrounds() const;
 
+	// == Levels ==
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void RegisterLevel(const FString& ModId, USOFLevelDefinition* LevelDef);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
+	void UnregisterLevelsFromMod(const FString& ModId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	TArray<USOFLevelDefinition*> GetAllLevels() const;
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
+	USOFLevelDefinition* FindLevel(FName LevelId) const;
+
 
 	/** Entfernt sämtlichen Content eines Mods */
 	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
@@ -155,7 +171,8 @@ private:
 	TMap<FString, TArray<TObjectPtr<USOFNpcDefinition>>> NpcsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFProfessionDefinition>>> ProfessionsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFMenuBackgroundDefinition>>> MenuBackgroundsByMod;
-	
+	TMap<FString, TArray<TObjectPtr<USOFLevelDefinition>>> LevelsByMod;
+
 	// Schnelle Lookup-Maps
 	TMap<FName, TObjectPtr<USOFWeaponDefinition>> WeaponLookup;
 	TMap<FName, TObjectPtr<USOFPlanetDefinition>> PlanetLookup;
@@ -166,4 +183,5 @@ private:
 	TMap<FName, TObjectPtr<USOFNpcDefinition>> NpcLookup;
 	TMap<FName, TObjectPtr<USOFProfessionDefinition>> ProfessionLookup;
 	TMap<ESOFMenuBackgroundType, TObjectPtr<USOFMenuBackgroundDefinition>> BestBackgroundByType;
+	TMap<FName, TObjectPtr<USOFLevelDefinition>> LevelLookup;
 };

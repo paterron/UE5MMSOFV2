@@ -36,11 +36,14 @@
 #include "DATA/SOFCharacterDefinition.h"
 #include "DATA/SOFProfessionDefinition.h"
 #include "DATA/SOFMenuBackgroundDefinition.h"
+#include "DATA/SOFQuestDefinition.h"
+#include "SOFQuestSubsystem.h"
 
 #include "SOFCharacterSelectionSubsystem.h"
 #include "SOFProfessionSelectionSubsystem.h"
 
 #include "SOFSaveManager.h"
+#include "SOFLevelLoader.h"
 
 // 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -727,12 +730,15 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
         const FName SelectedId = ProfessionSelectionWidget->GetSelectedProfessionId();
         if (SelectedId.IsNone()) return;
 
+        USOFProfessionDefinition* Profession = nullptr;
+
 		// Profession speichern
         if (UGameInstance* GI = GetGameInstance())
         {
             if (USOFProfessionSelectionSubsystem* Selection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>())
             {
                 Selection->SelectProfession(SelectedId);
+                Profession = Selection->GetSelectedProfession();
             }
         }
 
@@ -767,6 +773,7 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
         // Widget schließen
         HideProfessionSelectionMenu();
 
+
         // Weiter zum Level-Start 
         // --> (wird in der Bridge über OnProfessionSelected abgefangen)
             
@@ -792,6 +799,24 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
         if (UWorld* World = GetWorld())
         {
             World->GetTimerManager().ClearTimer(OneSecondTickTimerHandle);
+        }
+
+        // Start-Level laden
+        if (Profession && !Profession->StartLevelId.IsNone())
+        {
+            if (USOFLevelLoader* LevelLoader = GetGameInstance()->GetSubsystem<USOFLevelLoader>())
+            {
+                LevelLoader->TravelToLevelById(Profession->StartLevelId);
+            }
+        }
+
+        // Starter-Quest starten
+        if (Profession && !Profession->StarterQuestId.IsNone())
+        {
+            if (USOFQuestSubsystem* QuestSys = GetGameInstance()->GetSubsystem<USOFQuestSubsystem>())
+            {
+                QuestSys->StartQuest(Profession->StarterQuestId);
+            }
         }
 
     });

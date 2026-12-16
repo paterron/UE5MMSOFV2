@@ -34,6 +34,13 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "SOF|Level")
 	FOnSOFPlanetLoadFailed OnPlanetLoadFailed;
 
+	// Load Mod Level
+	UFUNCTION(BlueprintCallable, Category = "SOF|Level")
+	void TravelToLevel(USOFLevelDefinition* LevelDef);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Level")
+	void TravelToLevelById(FName LevelId);
+
 protected:
 	void PerformTravel(USOFPlanetDefinition* Planet);
 

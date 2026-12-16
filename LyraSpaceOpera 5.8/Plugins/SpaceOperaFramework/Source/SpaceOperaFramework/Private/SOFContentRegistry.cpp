@@ -8,6 +8,7 @@
 #include "DATA/SOFQuestDefinition.h"
 #include "DATA/SOFNpcDefinition.h"
 #include "DATA/SOFProfessionDefinition.h"
+#include "DATA/SOFLevelDefinition.h"
 
 // === Weapons ===
 void USOFContentRegistry::RegisterWeapon(const FString& ModId, USOFWeaponDefinition* WeaponDef)
@@ -443,6 +444,52 @@ TArray<USOFMenuBackgroundDefinition*> USOFContentRegistry::GetAllMenuBackgrounds
 	return Result;
 }
 
+// === Levels ==
+void USOFContentRegistry::RegisterLevel(const FString& ModId, USOFLevelDefinition* LevelDef)
+{
+	if (!LevelDef || LevelDef->LevelId.IsNone()) return;
+
+	LevelsByMod.FindOrAdd(ModId).Add(LevelDef);
+	LevelLookup.Add(LevelDef->LevelId, LevelDef);
+}
+
+void USOFContentRegistry::UnregisterLevelsFromMod(const FString& ModId)
+{
+	if (TArray<TObjectPtr<USOFLevelDefinition>>* Levels = LevelsByMod.Find(ModId))
+	{
+		for (USOFLevelDefinition* Def : *Levels)
+		{
+			if (Def)
+			{
+				LevelLookup.Remove(Def->LevelId);
+			}
+		}
+		LevelsByMod.Remove(ModId);
+	}
+}
+
+TArray<USOFLevelDefinition*> USOFContentRegistry::GetAllLevels() const
+{
+	TArray<USOFLevelDefinition*> Result;
+	for (const auto& Pair : LevelLookup)
+	{
+		if (Pair.Value)
+		{
+			Result.Add(Pair.Value);
+		}
+	}
+	return Result;
+}
+
+USOFLevelDefinition* USOFContentRegistry::FindLevel(FName LevelId) const
+{
+	if (const TObjectPtr<USOFLevelDefinition>* Found = LevelLookup.Find(LevelId))
+	{
+		return Found->Get();
+	}
+	return nullptr;
+}
+
 // Unregister all
 void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 {
@@ -454,4 +501,6 @@ void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 	UnregisterQuestsFromMod(ModId);
 	UnregisterNpcsFromMod(ModId);
 	UnregisterProfessionsFromMod(ModId);
+	UnregisterMenuBackgroundsFromMod(ModId);
+	UnregisterLevelsFromMod(ModId);
 }
