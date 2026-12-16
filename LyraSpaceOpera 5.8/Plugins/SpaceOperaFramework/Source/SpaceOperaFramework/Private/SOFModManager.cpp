@@ -29,6 +29,11 @@
 #include "SOFQuestSubsystem.h"
 #include "SOFLevelLoader.h"
 
+#include "INTERACTABLES/SOFInteractableActor.h"
+#include "INTERACTABLES/SOFSpaceship.h"
+#include "DATA/SOFInteractableDefinition.h"
+
+
 // Standardverzeichnisse für das Scannen von Assets
 //static const TArray<FString> ScanDirectories = {
 //	TEXT("/Game"),
@@ -1306,4 +1311,63 @@ void USOFModManager::ApplySavedConfiguration()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("SOF: Applied saved mod configuration"));*/
+}
+
+// Interactable Objects
+void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
+{
+	// test spawn
+	TArray<FSOFInteractableSpawn> Spawns;
+
+	// Test-Eintrag (kannst du später entfernen)
+	FSOFInteractableSpawn TestSpawn;
+	TestSpawn.InteractableId = FName(TEXT("TestDoor"));
+	TestSpawn.Location = FVector(0, 0, 100);
+	TestSpawn.Rotation = FRotator::ZeroRotator;
+	Spawns.Add(TestSpawn);
+
+	for (const FSOFInteractableSpawn& Spawn : Spawns)
+	{
+		UE_LOG(LogTemp, Log, TEXT("SOF: Would spawn %s at %s"),
+			*Spawn.InteractableId.ToString(), *Spawn.Location.ToString());
+	}
+
+	// Beispiel: Interactables aus einer Liste im Mod laden
+	// Hier musst du deine bestehende Mod-Datenstruktur anpassen
+	// (z. B. aus mod.json oder einem Data Asset)
+
+	/*
+	TArray<FSOFInteractableSpawn> Spawns; // <- Hier deine Daten einlesen
+
+	for (const FSOFInteractableSpawn& Spawn : Spawns)
+	{
+		// Definition suchen
+		USOFInteractableDefinition* Def =  xxxxxxx ; // Registry->FindInteractable(Spawn.InteractableId) //;
+		if (!Def || Def->ActorClass.IsNull()) continue;
+
+		UClass* ActorClass = Def->ActorClass.LoadSynchronous();
+		if (!ActorClass) continue;
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+		AActor* Spawned = GetWorld()->SpawnActor<AActor>(ActorClass, Spawn.Location, Spawn.Rotation, Params);
+		if (!Spawned) continue;
+
+		// Spezialfall: Spaceship-Module anwenden
+		if (Def->InteractableType == ESOFInteractableType::Spaceship)
+		{
+			if (ASOFSpaceship* Ship = Cast<ASOFSpaceship>(Spawned))
+			{
+				for (const auto& Module : Def->SpaceshipModules)
+				{
+					Ship->AddModule(Module.Key, Module.Value);
+				}
+				Ship->BuildShip();
+			}
+		}
+
+		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned interactable '%s' at %s"),
+			*Spawn.InteractableId.ToString(), *Spawn.Location.ToString());
+	}*/
 }

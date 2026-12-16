@@ -8,6 +8,8 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "SOFModInfo.h"
+#include "DATA/SOFInteractableSpawn.h"
+
 #include "SOFModManager.generated.h"
 
 class USOFContentRegistry;
@@ -80,6 +82,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "SOF|Mods")
 	void ApplySavedConfiguration();
+
+	// Interactable Objects
+	UFUNCTION(BlueprintCallable, Category = "SOF|Spawn")
+	void SpawnInteractablesFromMod(const FString& ModId);
 
 protected:
 	bool LoadModManifest(const FString& ModDirectory, FSOFModInfo& OutInfo);

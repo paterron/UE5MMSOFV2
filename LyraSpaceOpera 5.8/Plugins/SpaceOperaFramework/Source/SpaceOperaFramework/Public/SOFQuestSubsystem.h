@@ -14,14 +14,14 @@ class SPACEOPERAFRAMEWORK_API USOFQuestSubsystem : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	UFUNCTION(BlueprintCallable, Category = "SOF|Quest")
-	bool StartQuest(FName QuestId);
+	//UFUNCTION(BlueprintCallable, Category = "SOF|Quest")
+	//bool StartQuest(FName QuestId);
 
 	UFUNCTION(BlueprintCallable, Category = "SOF|Quest")
 	bool CompleteQuest(FName QuestId);
 
-	UFUNCTION(BlueprintPure, Category = "SOF|Quest")
-	bool IsQuestActive(FName QuestId) const;
+	//UFUNCTION(BlueprintPure, Category = "SOF|Quest")
+	//bool IsQuestActive(FName QuestId) const;
 
 	UFUNCTION(BlueprintPure, Category = "SOF|Quest")
 	bool IsQuestCompleted(FName QuestId) const;
@@ -43,6 +43,16 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void LogAllTokens() const;
+
+	// Quests
+	UFUNCTION(BlueprintCallable, Category = "SOF|Quest")
+	bool StartQuest(FName QuestId);
+
+	UFUNCTION(BlueprintPure, Category = "SOF|Quest")
+	bool IsQuestActive(FName QuestId) const;
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Quest")
+	void CompleteObjective(FName QuestId, FName ObjectiveId);
 
 protected:
 	UPROPERTY()
