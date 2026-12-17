@@ -2267,7 +2267,8 @@ void USOFUISubsystem::ApplyMainMenuCursorAndFocus()
 // SOFUISubsystem.cpp
 void USOFUISubsystem::StartGameWithProfessionLevel()
 {
-    UGameInstance* GI = GetGameInstance();
+    // Version 1 mit Timer
+    /*UGameInstance* GI = GetGameInstance();
     if (!GI) return;
 
     // 1. Leeres Starter-Level laden
@@ -2282,7 +2283,53 @@ void USOFUISubsystem::StartGameWithProfessionLevel()
             {
                 StreamProfessionLevel();
             }, 0.5f, false);
+    }*/
+
+    // Version 2 mit Callback
+    UGameInstance* GI = GetGameInstance();
+    if (!GI) return;
+
+    // Profession-Level-Pfad vorbereiten
+    PendingStreamLevelPath.Empty();
+
+    if (USOFProfessionSelectionSubsystem* ProfSelection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>())
+    {
+        if (USOFProfessionDefinition* Profession = ProfSelection->GetSelectedProfession())
+        {
+            // Variante A: Direkt aus dem Data Asset
+            //if (!Profession->StartLevel.IsNull())
+            //{
+            //    PendingStreamLevelPath = Profession->StartLevel.ToSoftObjectPath().GetLongPackageName();
+            //}
+            // Variante B: Über LevelId + Registry
+            //else 
+            if (!Profession->StartLevelId.IsNone())
+            {
+                if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+                {
+                    if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+                    {
+                        if (USOFLevelDefinition* LevelDef = Registry->FindLevel(Profession->StartLevelId))
+                        {
+                            PendingStreamLevelPath = LevelDef->Level.ToSoftObjectPath().GetLongPackageName();
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    if (PendingStreamLevelPath.IsEmpty())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SOF: No start level defined for selected profession"));
+        return;
+    }
+
+    // Delegate einmalig binden
+    BindPostLoadMapDelegate();
+
+    // Starter-Level laden
+    UGameplayStatics::OpenLevel(GI, FName(TEXT("L_SOFMapStarter")));
 }
 
 void USOFUISubsystem::StreamProfessionLevel()
@@ -2345,5 +2392,186 @@ void USOFUISubsystem::StreamProfessionLevel()
             StreamingLevel->SetShouldBeVisible(true);
             UE_LOG(LogTemp, Log, TEXT("SOF: Streaming profession level: %s"), *LevelPath);
         }
+    }
+}
+
+//
+void USOFUISubsystem::BindPostLoadMapDelegate()
+{
+    // Vorheriges Binding entfernen (falls vorhanden)
+    FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
+
+    // Neu binden
+    FCoreUObjectDelegates::PostLoadMapWithWorld.AddUObject(this, &USOFUISubsystem::OnStarterLevelLoaded);
+}
+
+void USOFUISubsystem::OnStarterLevelLoaded(UWorld* LoadedWorld)
+{
+    /*
+    // Nur reagieren, wenn wir wirklich auf das Starter-Level warten
+    if (PendingStreamLevelPath.IsEmpty()) return;
+
+    // Delegate wieder entfernen (einmalig)
+    FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
+
+    UE_LOG(LogTemp, Log, TEXT("SOF: Starter level loaded, streaming %s"), *PendingStreamLevelPath);
+
+    // Mod-Level streamen
+    bool bSuccess = false;
+    ULevelStreamingDynamic* StreamingLevel = ULevelStreamingDynamic::LoadLevelInstance(
+        LoadedWorld,
+        PendingStreamLevelPath,
+        FVector::ZeroVector,
+        FRotator::ZeroRotator,
+        bSuccess
+    );
+
+    if (bSuccess && StreamingLevel)
+    {
+        StreamingLevel->SetShouldBeLoaded(true);
+        StreamingLevel->SetShouldBeVisible(true);
+
+        // Optional: Auf OnLevelLoaded des Streaming-Levels warten
+        StreamingLevel->OnLevelLoaded.AddDynamic(this, &USOFUISubsystem::OnProfessionLevelStreamed);
+    }
+    else
+    {
+        UE_LOG(LogTemp, Error, TEXT("SOF: Failed to stream profession level: %s"), *PendingStreamLevelPath);
+    }
+
+    PendingStreamLevelPath.Empty();*/
+
+    if (PendingStreamLevelPath.IsEmpty()) return;
+
+    FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
+
+    UE_LOG(LogTemp, Log, TEXT("SOF: Starter level loaded, streaming %s"), *PendingStreamLevelPath);
+
+    bool bSuccess = false;
+    ULevelStreamingDynamic* StreamingLevel = ULevelStreamingDynamic::LoadLevelInstance(
+        LoadedWorld,
+        PendingStreamLevelPath,
+        FVector::ZeroVector,
+        FRotator::ZeroRotator,
+        bSuccess
+    );
+
+    if (bSuccess && StreamingLevel)
+    {
+        StreamingLevel->SetShouldBeLoaded(true);
+        StreamingLevel->SetShouldBeVisible(true);
+
+        // Wichtig: Callback binden
+        StreamingLevel->OnLevelLoaded.AddDynamic(this, &USOFUISubsystem::OnProfessionLevelStreamed);
+    }
+    else
+    {
+        UE_LOG(LogTemp, Error, TEXT("SOF: Failed to stream profession level: %s"), *PendingStreamLevelPath);
+    }
+
+    PendingStreamLevelPath.Empty();
+
+    // Input auf GameMode
+    // SetInputMode(FInputModeGameOnly())
+}
+
+void USOFUISubsystem::OnProfessionLevelStreamed()
+{
+    UE_LOG(LogTemp, Log, TEXT("SOF: Profession level fully streamed"));
+
+    // Hier kannst du z. B.:
+    // - PlayerStart aus dem gestreamten Level suchen
+    // - Input auf Game umstellen
+    // - Start-Quest starten
+    // - etc.
+
+    // 1. Spieler an den PlayerStart des gestreamten Levels verschieben
+    MovePlayerToStreamedLevelStart();
+
+    // 2. Interactables spawnen
+    SpawnInteractablesForCurrentProfession();
+
+    // 3. Optional: Start-Quest starten
+    StartProfessionQuest();
+}
+
+//
+void USOFUISubsystem::MovePlayerToStreamedLevelStart()
+{
+    UWorld* World = GetWorld();
+    if (!World) return;
+
+    APlayerController* PC = World->GetFirstPlayerController();
+    if (!PC) return;
+
+    APawn* Pawn = PC->GetPawn();
+    if (!Pawn) return;
+
+    // PlayerStart im gestreamten Level suchen (nicht im Persistent Level)
+    for (TActorIterator<APlayerStart> It(World); It; ++It)
+    {
+        APlayerStart* Start = *It;
+        if (Start && Start->GetLevel() != World->PersistentLevel)
+        {
+            Pawn->SetActorLocation(Start->GetActorLocation());
+            Pawn->SetActorRotation(Start->GetActorRotation());
+            PC->SetControlRotation(Start->GetActorRotation());
+
+            UE_LOG(LogTemp, Log, TEXT("SOF: Moved player to streamed level PlayerStart"));
+            return;
+        }
+    }
+
+    UE_LOG(LogTemp, Warning, TEXT("SOF: No PlayerStart found in streamed level"));
+}
+
+void USOFUISubsystem::SpawnInteractablesForCurrentProfession()
+{
+    UGameInstance* GI = GetGameInstance();
+    if (!GI) return;
+
+    USOFProfessionSelectionSubsystem* ProfSelection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>();
+    if (!ProfSelection) return;
+
+    USOFProfessionDefinition* Profession = ProfSelection->GetSelectedProfession();
+    if (!Profession) return;
+
+    // Variante A: Interactables über den ModManager spawnen
+    if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+    {
+        // Hier kannst du eine Funktion im ModManager aufrufen,
+        // die alle Interactables des aktuellen Mods / der Profession spawnt
+        // ModManager->SpawnInteractablesFromMod(Profession->ModId);
+        // oder
+        // ModManager->SpawnInteractablesForProfession(Profession);
+    }
+
+    // Variante B: Direkt über die Registry
+    if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+    {
+        if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+        {
+            // Beispiel: Alle Interactables des Mods der Profession spawnen
+            // (Du brauchst hier eine passende Funktion in der Registry oder im ModManager)
+            UE_LOG(LogTemp, Log, TEXT("SOF: Spawning interactables for profession %s"), *Profession->ProfessionId.ToString());
+        }
+    }
+}
+
+void USOFUISubsystem::StartProfessionQuest()
+{
+    UGameInstance* GI = GetGameInstance();
+    if (!GI) return;
+
+    USOFProfessionSelectionSubsystem* ProfSelection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>();
+    if (!ProfSelection) return;
+
+    USOFProfessionDefinition* Profession = ProfSelection->GetSelectedProfession();
+    if (!Profession || Profession->StarterQuestId.IsNone()) return;
+
+    if (USOFQuestSubsystem* QuestSys = GI->GetSubsystem<USOFQuestSubsystem>())
+    {
+        QuestSys->StartQuest(Profession->StarterQuestId);
+        UE_LOG(LogTemp, Log, TEXT("SOF: Started starter quest %s"), *Profession->StarterQuestId.ToString());
     }
 }

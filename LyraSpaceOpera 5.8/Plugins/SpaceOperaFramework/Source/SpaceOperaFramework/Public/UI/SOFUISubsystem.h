@@ -95,12 +95,31 @@ public:
     FVector PreviewSpawnLocation = FVector(0.f, 0.f, 0.f);
     FRotator PreviewSpawnRotation = FRotator(0.f, 180.f, 0.f);
 
-    // 
+    // Version 1 mit Timer
     UFUNCTION()
     void StartGameWithProfessionLevel();
     UFUNCTION()
     void StreamProfessionLevel();
 
+protected:
+    // Version 2 mit Callback
+    // Wird aufgerufen, sobald das Starter-Level fertig geladen ist
+    void OnStarterLevelLoaded(UWorld* LoadedWorld);
+    void OnProfessionLevelStreamed();
+
+    // Speichert den Pfad des zu streamenden Levels zwischen
+    FString PendingStreamLevelPath;
+
+    // Bindet sich einmalig an den Delegate
+    void BindPostLoadMapDelegate();
+
+    // Sucht den PlayerStart im gestreamten Level und teleportiert den Spieler dorthin
+    void MovePlayerToStreamedLevelStart();
+
+    // Spawnt Interactables aus dem aktuellen Mod / der Profession
+    void SpawnInteractablesForCurrentProfession();
+
+    void StartProfessionQuest();
 
 private:
     UCommonActivatableWidgetStack* GetLayerStack(FGameplayTag LayerTag) const;
