@@ -2,10 +2,13 @@
 
 #include "SOFLevelLoader.h"
 #include "SOFModManager.h"
-#include "SOFContentRegistry.h"
+
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
-#include "SOFLevelLoader.h"
+#include "Engine/LevelStreamingDynamic.h"
+
+#include "SOFContentRegistry.h"
+#include "DATA/SOFLevelDefinition.h"
 
 void USOFLevelLoader::TravelToPlanet(USOFPlanetDefinition* Planet)
 {
@@ -208,4 +211,96 @@ void USOFLevelLoader::TravelToLevel(USOFLevelDefinition* LevelDef)
 	UE_LOG(LogTemp, Log, TEXT("SOF: Traveling to level '%s' -> %s"), *LevelDef->LevelId.ToString(), *LevelName);
 
 	UGameplayStatics::OpenLevel(this, FName(*LevelName));
+}
+
+// === ===
+void USOFLevelLoader::LoadModLevel(const FName& LevelId)
+{
+	if (CurrentStreamingLevel)
+	{
+		UnloadCurrentLevel();
+	}
+
+	// Registry über den ModManager holen
+	USOFModManager* ModManager = GetGameInstance()->GetSubsystem<USOFModManager>();
+	if (!ModManager)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: ModManager not found"));
+		return;
+	}
+
+	USOFContentRegistry* Registry = ModManager->GetContentRegistry(); // <-- Diese Funktion muss existieren
+	if (!Registry)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: ContentRegistry not found"));
+		return;
+	}
+
+	USOFLevelDefinition* LevelDef = Registry->FindLevel(LevelId);
+	if (!LevelDef || LevelDef->Level.IsNull())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Level definition not found: %s"), *LevelId.ToString());
+		return;
+	}
+
+	FString LevelPath = LevelDef->Level.ToSoftObjectPath().GetLongPackageName();
+	bool bSuccess = false;
+
+	CurrentStreamingLevel = ULevelStreamingDynamic::LoadLevelInstance(
+		GetWorld(),
+		LevelPath,
+		LevelDef->StreamingOffset,
+		FRotator::ZeroRotator,
+		bSuccess
+	);
+
+	if (bSuccess && CurrentStreamingLevel)
+	{
+		CurrentStreamingLevel->OnLevelLoaded.AddDynamic(this, &USOFLevelLoader::OnLevelLoaded);
+		CurrentStreamingLevel->OnLevelUnloaded.AddDynamic(this, &USOFLevelLoader::OnLevelUnloaded);
+		CurrentStreamingLevel->SetShouldBeLoaded(true);
+		CurrentStreamingLevel->SetShouldBeVisible(true);
+
+		UE_LOG(LogTemp, Log, TEXT("SOF: Loading mod level %s"), *LevelId.ToString());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Failed to load level %s"), *LevelId.ToString());
+	}
+}
+
+void USOFLevelLoader::UnloadCurrentLevel()
+{
+	if (CurrentStreamingLevel)
+	{
+		CurrentStreamingLevel->SetShouldBeLoaded(false);
+		CurrentStreamingLevel->SetShouldBeVisible(false);
+		CurrentStreamingLevel = nullptr;
+	}
+}
+
+void USOFLevelLoader::OnLevelLoaded()
+{
+	UE_LOG(LogTemp, Log, TEXT("SOF: Mod level loaded"));
+
+	// Hier kannst du Interactables / NPCs spawnen
+	// oder den PlayerStart aus dem Level suchen
+}
+
+void USOFLevelLoader::OnLevelUnloaded()
+{
+	UE_LOG(LogTemp, Log, TEXT("SOF: Mod level unloaded"));
+	CurrentStreamingLevel = nullptr;
+}
+
+//
+void USOFLevelLoader::SOFLoadLevel(const FString& LevelId)
+{
+	LoadModLevel(FName(*LevelId));
+}
+
+void USOFLevelLoader::SOFUnloadLevel()
+{
+	UnloadCurrentLevel();
+	UE_LOG(LogTemp, Log, TEXT("SOF: Unload requested"));
 }

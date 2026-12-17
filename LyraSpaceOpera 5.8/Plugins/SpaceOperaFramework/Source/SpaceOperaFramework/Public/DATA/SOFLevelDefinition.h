@@ -28,6 +28,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tags")
     TArray<FName> Tags;
 
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF")
+    bool bIsPlanet = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF")
+    FVector StreamingOffset = FVector::ZeroVector;
+
+
     virtual FPrimaryAssetId GetPrimaryAssetId() const override
     {
         return FPrimaryAssetId("SOFLevel", LevelId);

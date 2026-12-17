@@ -10,6 +10,8 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSOFPlanetLoaded, USOFPlanetDefinition*, Planet);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSOFPlanetLoadFailed, USOFPlanetDefinition*, Planet);
 
+class ULevelStreamingDynamic;
+
 UCLASS()
 class SPACEOPERAFRAMEWORK_API USOFLevelLoader : public UGameInstanceSubsystem
 {
@@ -41,8 +43,35 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "SOF|Level")
 	void TravelToLevelById(FName LevelId);
 
+	//
+	UFUNCTION(Exec)
+	void SOFLoadLevel(const FString& LevelId);
+
+	UFUNCTION(Exec)
+	void SOFUnloadLevel();
+
+
+	//
+	UFUNCTION(BlueprintCallable, Category = "SOF|Level")
+	void LoadModLevel(const FName& LevelId);
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Level")
+	void UnloadCurrentLevel();
+
+	UFUNCTION(BlueprintCallable, Category = "SOF|Level")
+	bool IsLevelLoaded() const { return CurrentStreamingLevel != nullptr; }
+
 protected:
 	void PerformTravel(USOFPlanetDefinition* Planet);
+
+	UPROPERTY()
+	TObjectPtr<ULevelStreamingDynamic> CurrentStreamingLevel;
+
+	UFUNCTION()
+	void OnLevelLoaded();
+
+	UFUNCTION()
+	void OnLevelUnloaded();
 
 private:
 	UPROPERTY()

@@ -4,6 +4,7 @@
 #include "Engine/LevelStreamingDynamic.h"
 
 #include "DATA/SOFMenuBackgroundDefinition.h"
+#include "DATA/SOFProfessionDefinition.h"
 #include "SOFModManager.h"
 #include "SOFSaveManager.h"
 
@@ -94,6 +95,13 @@ public:
     FVector PreviewSpawnLocation = FVector(0.f, 0.f, 0.f);
     FRotator PreviewSpawnRotation = FRotator(0.f, 180.f, 0.f);
 
+    // 
+    UFUNCTION()
+    void StartGameWithProfessionLevel();
+    UFUNCTION()
+    void StreamProfessionLevel();
+
+
 private:
     UCommonActivatableWidgetStack* GetLayerStack(FGameplayTag LayerTag) const;
 
@@ -107,6 +115,8 @@ private:
         TObjectPtr<USOFGenericSlateWrapper>& InOutWrapperSlot);
 
     void SetMenuInputMode(bool bEnableMenuInput);
+
+   
 
 private:
     UPROPERTY()

@@ -2,8 +2,10 @@
 #include "UI/SOFMainMenuWidget.h"
 #include "UI/SOFStartupWidget.h"
 #include "UI/SOFCreditsWidget.h"
-
 #include "UI/SOFMenuStyle.h"
+
+#include "DATA/SOFProfessionDefinition.h"
+
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/GameInstance.h"
@@ -801,14 +803,19 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
             World->GetTimerManager().ClearTimer(OneSecondTickTimerHandle);
         }
 
-        // Start-Level laden
-        if (Profession && !Profession->StartLevelId.IsNone())
+        // Professssion Start Level laden
+        /*if (Profession && !Profession->StartLevelId.IsNone())
         {
             if (USOFLevelLoader* LevelLoader = GetGameInstance()->GetSubsystem<USOFLevelLoader>())
             {
                 LevelLoader->TravelToLevelById(Profession->StartLevelId);
+
+                //LoadLevel()???
+                //LevelLoader->LoadModLevel(Profession->StartLevelId);
             }
-        }
+        }*/
+        StartGameWithProfessionLevel();
+
 
         // Starter-Quest starten
         if (Profession && !Profession->StarterQuestId.IsNone())
@@ -2254,4 +2261,89 @@ void USOFUISubsystem::ApplyMainMenuCursorAndFocus()
     }
 
     UE_LOG(LogTemp, Log, TEXT("SOF: Applied MainMenu cursor=%d"), PC->ShouldShowMouseCursor() ? 1 : 0);
+}
+
+
+// SOFUISubsystem.cpp
+void USOFUISubsystem::StartGameWithProfessionLevel()
+{
+    UGameInstance* GI = GetGameInstance();
+    if (!GI) return;
+
+    // 1. Leeres Starter-Level laden
+    UGameplayStatics::OpenLevel(GI, FName(TEXT("L_SOFMapStarter")));
+
+    // 2. Nach dem Level-Load das Mod-Level streamen
+    // Wir nutzen einen kurzen Timer, weil OpenLevel asynchron ist
+    if (UWorld* World = GetWorld())
+    {
+        FTimerHandle TimerHandle;
+        World->GetTimerManager().SetTimer(TimerHandle, [this]()
+            {
+                StreamProfessionLevel();
+            }, 0.5f, false);
+    }
+}
+
+void USOFUISubsystem::StreamProfessionLevel()
+{
+    UGameInstance* GI = GetGameInstance();
+    if (!GI) return;
+
+    USOFProfessionSelectionSubsystem* ProfSelection = GI->GetSubsystem<USOFProfessionSelectionSubsystem>();
+    if (!ProfSelection) return;
+
+    USOFProfessionDefinition* Profession = ProfSelection->GetSelectedProfession();
+    if (!Profession) return;
+
+    FString LevelPath;
+
+    // Variante A: Direkt aus dem Data Asset
+    //if (!Profession->StartLevel.IsNull())
+    //{
+    //    LevelPath = Profession->StartLevel.ToSoftObjectPath().GetLongPackageName();
+    //}
+    // Variante B: Über LevelId + Registry
+    //else 
+    if (!Profession->StartLevelId.IsNone())
+    {
+        if (USOFModManager* ModManager = GI->GetSubsystem<USOFModManager>())
+        {
+            if (USOFContentRegistry* Registry = ModManager->GetContentRegistry())
+            {
+                if (USOFLevelDefinition* LevelDef = Registry->FindLevel(Profession->StartLevelId))
+                {
+                    LevelPath = LevelDef->Level.ToSoftObjectPath().GetLongPackageName();
+                }
+            }
+        }
+    }
+
+    if (LevelPath.IsEmpty())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SOF: No start level defined for profession"));
+        return;
+    }
+
+    // Level streamen
+    if (USOFLevelLoader* LevelLoader = GI->GetSubsystem<USOFLevelLoader>())
+    {
+        // Falls dein LevelLoader eine direkte Pfad-Funktion hat, nutze die.
+        // Ansonsten kannst du hier auch direkt LoadLevelInstance aufrufen:
+        bool bSuccess = false;
+        ULevelStreamingDynamic* StreamingLevel = ULevelStreamingDynamic::LoadLevelInstance(
+            GetWorld(),
+            LevelPath,
+            FVector::ZeroVector,
+            FRotator::ZeroRotator,
+            bSuccess
+        );
+
+        if (bSuccess && StreamingLevel)
+        {
+            StreamingLevel->SetShouldBeLoaded(true);
+            StreamingLevel->SetShouldBeVisible(true);
+            UE_LOG(LogTemp, Log, TEXT("SOF: Streaming profession level: %s"), *LevelPath);
+        }
+    }
 }
