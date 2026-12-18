@@ -1,7 +1,11 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
 
 #include "SOFLevelLoader.h"
 #include "SOFModManager.h"
+#include "SOFLevelSpawnSubsystem.h"
 
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
@@ -239,6 +243,8 @@ void USOFLevelLoader::LoadModLevel(const FName& LevelId)
 	USOFLevelDefinition* LevelDef = Registry->FindLevel(LevelId);
 	if (!LevelDef || LevelDef->Level.IsNull())
 	{
+		PendingLevelDef = LevelDef;   // merken
+
 		UE_LOG(LogTemp, Warning, TEXT("SOF: Level definition not found: %s"), *LevelId.ToString());
 		return;
 	}
@@ -282,6 +288,19 @@ void USOFLevelLoader::UnloadCurrentLevel()
 void USOFLevelLoader::OnLevelLoaded()
 {
 	UE_LOG(LogTemp, Log, TEXT("SOF: Mod level loaded"));
+
+	// LevelDefinition holen (wir müssen sie merken)
+	if (!PendingLevelDef) return;
+
+	if (USOFLevelSpawnSubsystem* SpawnSys = GetGameInstance()->GetSubsystem<USOFLevelSpawnSubsystem>())
+	{
+		SpawnSys->SpawnLevelContent(PendingLevelDef);
+	}
+
+	PendingLevelDef = nullptr;
+
+
+	//UE_LOG(LogTemp, Log, TEXT("SOF: Mod level loaded"));
 
 	// Hier kannst du Interactables / NPCs spawnen
 	// oder den PlayerStart aus dem Level suchen

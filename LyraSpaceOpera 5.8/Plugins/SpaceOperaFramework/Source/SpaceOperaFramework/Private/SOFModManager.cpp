@@ -1,5 +1,7 @@
 ﻿// Space Opera Framework (SOF)
 // copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
 
 #include "SOFModManager.h"
 #include "SOFModMountHelper.h"

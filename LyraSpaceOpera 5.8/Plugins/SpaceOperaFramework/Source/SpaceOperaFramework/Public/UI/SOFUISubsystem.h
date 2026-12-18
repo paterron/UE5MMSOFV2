@@ -1,4 +1,10 @@
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
+
 #pragma once
+
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Engine/LevelStreamingDynamic.h"

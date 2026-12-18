@@ -1,4 +1,7 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
 
 #pragma once
 
@@ -76,4 +79,7 @@ protected:
 private:
 	UPROPERTY()
 	TObjectPtr<USOFPlanetDefinition> CurrentPlanet;
+
+	UPROPERTY()
+	TObjectPtr<USOFLevelDefinition> PendingLevelDef;
 };

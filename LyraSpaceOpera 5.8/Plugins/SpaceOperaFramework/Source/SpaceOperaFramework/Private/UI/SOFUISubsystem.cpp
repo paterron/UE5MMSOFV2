@@ -1,4 +1,9 @@
-﻿#include "UI/SOFUISubsystem.h"
+﻿// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
+
+#include "UI/SOFUISubsystem.h"
 #include "UI/SOFMainMenuWidget.h"
 #include "UI/SOFStartupWidget.h"
 #include "UI/SOFCreditsWidget.h"

@@ -1,4 +1,8 @@
-// SOFLevelSpawnSubsystem.cpp
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
+
 #include "SOFLevelSpawnSubsystem.h"
 #include "DATA/SOFLevelDefinition.h"
 #include "DATA/SOFNpcDefinition.h"
@@ -143,6 +147,7 @@ void USOFLevelSpawnSubsystem::SpawnInteractables(USOFLevelDefinition* LevelDef)
 		FRotator::ZeroRotator
 	);*/
 	
+	/*
 	if (!GetWorld()) return;
 
 	for (int32 i = 0; i < LevelDef->Interactables.Num(); i++)
@@ -160,6 +165,37 @@ void USOFLevelSpawnSubsystem::SpawnInteractables(USOFLevelDefinition* LevelDef)
 		}
 
 		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned Interactable at %s"), *SpawnLocation.ToString());
+	}*/
+
+	if (!GetWorld()) return;
+
+	for (int32 i = 0; i < LevelDef->Interactables.Num(); i++)
+	{
+		USOFInteractableDefinition* Def = LevelDef->Interactables[i].LoadSynchronous();
+		if (!Def || Def->ActorClass.IsNull()) continue;
+
+		UClass* ActorClass = Def->ActorClass.LoadSynchronous();
+		if (!ActorClass) continue;
+
+		FVector SpawnLocation = FVector::ZeroVector;
+		FRotator SpawnRotation = FRotator::ZeroRotator;
+
+		if (LevelDef->InteractableSpawnPoints.IsValidIndex(i))
+		{
+			GetSpawnTransform(LevelDef->InteractableSpawnPoints[i], SpawnLocation, SpawnRotation);
+		}
+
+		// Fallback
+		if (SpawnLocation.IsNearlyZero())
+		{
+			SpawnLocation = FVector(i * 300.f, 0.f, 100.f);
+		}
+
+		if (AActor* Spawned = GetWorld()->SpawnActor<AActor>(ActorClass, SpawnLocation, SpawnRotation))
+		{
+			UE_LOG(LogTemp, Log, TEXT("SOF: Spawned Interactable '%s' at %s"),
+				*Def->InteractableId.ToString(), *SpawnLocation.ToString());
+		}
 	}
 }
 

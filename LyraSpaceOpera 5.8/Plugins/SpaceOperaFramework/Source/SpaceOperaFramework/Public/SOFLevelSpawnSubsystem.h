@@ -1,4 +1,8 @@
-// SOFLevelSpawnSubsystem.h
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
+
 #pragma once
 
 #include "CoreMinimal.h"
