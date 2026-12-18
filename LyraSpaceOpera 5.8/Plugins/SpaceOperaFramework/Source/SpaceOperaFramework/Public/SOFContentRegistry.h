@@ -155,6 +155,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SOF|Registry")
 	USOFLevelDefinition* FindLevel(FName LevelId) const;
 
+	// Interactables
+	void RegisterInteractable(const FString& ModId, USOFInteractableDefinition* Interactable);
+	void UnregisterInteractablesFromMod(const FString& ModId);
+
+	TArray<USOFInteractableDefinition*> GetAllInteractables() const;
+	USOFInteractableDefinition* FindInteractable(FName InteractableId) const;
+
 
 	/** Entfernt sämtlichen Content eines Mods */
 	UFUNCTION(BlueprintCallable, Category = "SOF|Registry")
@@ -172,6 +179,8 @@ private:
 	TMap<FString, TArray<TObjectPtr<USOFProfessionDefinition>>> ProfessionsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFMenuBackgroundDefinition>>> MenuBackgroundsByMod;
 	TMap<FString, TArray<TObjectPtr<USOFLevelDefinition>>> LevelsByMod;
+
+	TArray<TObjectPtr<USOFInteractableDefinition>> RegisteredInteractables;
 
 	// Schnelle Lookup-Maps
 	TMap<FName, TObjectPtr<USOFWeaponDefinition>> WeaponLookup;

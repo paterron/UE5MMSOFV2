@@ -35,4 +35,11 @@ public:
 	// Optional: Zusätzliche Daten (z. B. für Spaceship-Module)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Spaceship")
 	TMap<FIntVector, TSoftObjectPtr<UStaticMesh>> SpaceshipModules;
+
+	// Position
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
+	FVector SpawnLocation = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
+	FRotator SpawnRotation = FRotator::ZeroRotator;
 };

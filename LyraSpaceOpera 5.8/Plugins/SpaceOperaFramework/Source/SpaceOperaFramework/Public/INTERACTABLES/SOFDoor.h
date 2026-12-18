@@ -1,7 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Components/StaticMeshComponent.h"
+
 #include "INTERACTABLES/SOFInteractableActor.h"
+
 #include "SOFDoor.generated.h"
 
 UCLASS()
@@ -22,6 +25,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Door")
 	float OpenSpeed = 2.f;
+
+	// Das sichtbare Mesh der Tür
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SOF|Door")
+	TObjectPtr<UStaticMeshComponent> DoorMesh;
 
 protected:
 	virtual void BeginPlay() override;

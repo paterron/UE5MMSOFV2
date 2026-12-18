@@ -9,6 +9,7 @@
 #include "DATA/SOFNpcDefinition.h"
 #include "DATA/SOFProfessionDefinition.h"
 #include "DATA/SOFLevelDefinition.h"
+#include "DATA/SOFInteractableDefinition.h"
 
 // === Weapons ===
 void USOFContentRegistry::RegisterWeapon(const FString& ModId, USOFWeaponDefinition* WeaponDef)
@@ -503,4 +504,53 @@ void USOFContentRegistry::UnregisterAllFromMod(const FString& ModId)
 	UnregisterProfessionsFromMod(ModId);
 	UnregisterMenuBackgroundsFromMod(ModId);
 	UnregisterLevelsFromMod(ModId);
+
+	UnregisterInteractablesFromMod(ModId);
 }
+
+// Interactables
+void USOFContentRegistry::RegisterInteractable(const FString& ModId, USOFInteractableDefinition* Interactable)
+{
+	if (!Interactable) return;
+	RegisteredInteractables.AddUnique(Interactable);
+	UE_LOG(LogTemp, Log, TEXT("SOF: Registered interactable '%s' from mod %s"),
+		*Interactable->InteractableId.ToString(), *ModId);
+}
+
+void USOFContentRegistry::UnregisterInteractablesFromMod(const FString& ModId)
+{
+	// Optional: später nach ModId filtern
+	RegisteredInteractables.RemoveAll([](const TObjectPtr<USOFInteractableDefinition>& Item)
+		{
+			return !Item;
+		});
+}
+
+TArray<USOFInteractableDefinition*> USOFContentRegistry::GetAllInteractables() const
+{
+	TArray<USOFInteractableDefinition*> Result;
+	for (const auto& Item : RegisteredInteractables)
+	{
+		if (Item) Result.Add(Item);
+	}
+	return Result;
+}
+
+USOFInteractableDefinition* USOFContentRegistry::FindInteractable(FName InteractableId) const
+{
+	for (const auto& Item : RegisteredInteractables)
+	{
+		if (Item && Item->InteractableId == InteractableId)
+		{
+			return Item;
+		}
+	}
+	return nullptr;
+}
+
+/*void USOFContentRegistry::UnregisterInteractablesFromMod(const FString& ModId)
+{
+	// Einfache Variante: alle entfernen (später nach ModId filtern)
+	RegisteredInteractables.Empty();
+	UE_LOG(LogTemp, Log, TEXT("SOF: Unregistered interactables from mod %s"), *ModId);
+}*/

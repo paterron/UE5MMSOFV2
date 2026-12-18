@@ -5,6 +5,7 @@
 
 #include "DATA/SOFMenuBackgroundDefinition.h"
 #include "DATA/SOFProfessionDefinition.h"
+#include "DATA/SOFLevelDefinition.h"
 #include "SOFModManager.h"
 #include "SOFSaveManager.h"
 
@@ -101,10 +102,23 @@ public:
     UFUNCTION()
     void StreamProfessionLevel();
 
+    // Current level definition
+    UPROPERTY()
+    TObjectPtr<USOFLevelDefinition> CurrentLevelDefinition;
+
+    UFUNCTION(BlueprintCallable)
+    void SetCurrentLevelDefinition(USOFLevelDefinition* LevelDef);
+
+    UFUNCTION(BlueprintPure)
+    USOFLevelDefinition* GetCurrentLevelDefinition() const;
+
+
 protected:
     // Version 2 mit Callback
     // Wird aufgerufen, sobald das Starter-Level fertig geladen ist
     void OnStarterLevelLoaded(UWorld* LoadedWorld);
+
+    UFUNCTION()
     void OnProfessionLevelStreamed();
 
     // Speichert den Pfad des zu streamenden Levels zwischen
@@ -120,6 +134,7 @@ protected:
     void SpawnInteractablesForCurrentProfession();
 
     void StartProfessionQuest();
+
 
 private:
     UCommonActivatableWidgetStack* GetLayerStack(FGameplayTag LayerTag) const;

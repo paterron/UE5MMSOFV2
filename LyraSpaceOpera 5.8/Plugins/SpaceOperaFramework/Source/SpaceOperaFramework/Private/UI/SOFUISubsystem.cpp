@@ -40,6 +40,7 @@
 #include "DATA/SOFMenuBackgroundDefinition.h"
 #include "DATA/SOFQuestDefinition.h"
 #include "SOFQuestSubsystem.h"
+#include "SOFLevelSpawnSubsystem.h"
 
 #include "SOFCharacterSelectionSubsystem.h"
 #include "SOFProfessionSelectionSubsystem.h"
@@ -814,6 +815,7 @@ void USOFUISubsystem::ShowProfessionSelectionMenu()
                 //LevelLoader->LoadModLevel(Profession->StartLevelId);
             }
         }*/
+
         StartGameWithProfessionLevel();
 
 
@@ -976,6 +978,14 @@ void USOFUISubsystem::OnBackgroundLevelLoaded()
             SearchAndApplyPlayerStart();
         }, 0.02f, false);
 
+    // Level ist geladen, jetzt Npc etc laden
+    //if (USOFLevelDefinition* LevelDef = GetCurrentLevelDefinition())
+    //{
+    //    if (USOFLevelSpawnSubsystem* SpawnSys = GetGameInstance()->GetSubsystem<USOFLevelSpawnSubsystem>())
+    //    {
+    //        SpawnSys->SpawnLevelContent(LevelDef);
+    //    }
+    //}
 
     /*
     UWorld* World = GetWorld();
@@ -2311,6 +2321,8 @@ void USOFUISubsystem::StartGameWithProfessionLevel()
                     {
                         if (USOFLevelDefinition* LevelDef = Registry->FindLevel(Profession->StartLevelId))
                         {
+                            SetCurrentLevelDefinition(LevelDef);
+
                             PendingStreamLevelPath = LevelDef->Level.ToSoftObjectPath().GetLongPackageName();
                         }
                     }
@@ -2463,6 +2475,12 @@ void USOFUISubsystem::OnStarterLevelLoaded(UWorld* LoadedWorld)
 
         // Wichtig: Callback binden
         StreamingLevel->OnLevelLoaded.AddDynamic(this, &USOFUISubsystem::OnProfessionLevelStreamed);
+
+        // Falls das Level schon geladen ist → direkt aufrufen
+        if (StreamingLevel->IsLevelLoaded())
+        {
+            OnProfessionLevelStreamed();
+        }
     }
     else
     {
@@ -2472,7 +2490,7 @@ void USOFUISubsystem::OnStarterLevelLoaded(UWorld* LoadedWorld)
     PendingStreamLevelPath.Empty();
 
     // Input auf GameMode
-    // SetInputMode(FInputModeGameOnly())
+    // SetInputMode(FInputModeGameOnly())  
 }
 
 void USOFUISubsystem::OnProfessionLevelStreamed()
@@ -2490,6 +2508,24 @@ void USOFUISubsystem::OnProfessionLevelStreamed()
 
     // 2. Interactables spawnen
     SpawnInteractablesForCurrentProfession();
+
+    // Load Level Content
+    /*if (USOFLevelDefinition* LevelDef = GetCurrentLevelDefinition())
+    {
+        if (USOFLevelSpawnSubsystem* SpawnSys = GetGameInstance()->GetSubsystem<USOFLevelSpawnSubsystem>())
+        {
+            SpawnSys->SpawnLevelContent(LevelDef);
+        }
+    }*/
+
+    // Level ist geladen, jetzt Npc etc laden
+    if (USOFLevelDefinition* LevelDef = GetCurrentLevelDefinition())
+    {
+        if (USOFLevelSpawnSubsystem* SpawnSys = GetGameInstance()->GetSubsystem<USOFLevelSpawnSubsystem>())
+        {
+            SpawnSys->SpawnLevelContent(LevelDef);
+        }
+    }
 
     // 3. Optional: Start-Quest starten
     StartProfessionQuest();
@@ -2543,7 +2579,7 @@ void USOFUISubsystem::SpawnInteractablesForCurrentProfession()
         // die alle Interactables des aktuellen Mods / der Profession spawnt
         // ModManager->SpawnInteractablesFromMod(Profession->ModId);
         // oder
-        // ModManager->SpawnInteractablesForProfession(Profession);
+        ModManager->SpawnInteractablesForProfession(Profession);
     }
 
     // Variante B: Direkt über die Registry
@@ -2574,4 +2610,15 @@ void USOFUISubsystem::StartProfessionQuest()
         QuestSys->StartQuest(Profession->StarterQuestId);
         UE_LOG(LogTemp, Log, TEXT("SOF: Started starter quest %s"), *Profession->StarterQuestId.ToString());
     }
+}
+
+
+void USOFUISubsystem::SetCurrentLevelDefinition(USOFLevelDefinition* LevelDef)
+{
+    CurrentLevelDefinition = LevelDef;
+}
+
+USOFLevelDefinition* USOFUISubsystem::GetCurrentLevelDefinition() const
+{
+    return CurrentLevelDefinition;
 }

@@ -1,5 +1,5 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
+﻿// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
 
 #include "SOFModManager.h"
 #include "SOFModMountHelper.h"
@@ -30,9 +30,12 @@
 #include "SOFLevelLoader.h"
 
 #include "INTERACTABLES/SOFInteractableActor.h"
+//#include "INTERACTABLES/SOFInteractableNPC.h"
 #include "INTERACTABLES/SOFSpaceship.h"
+#include "INTERACTABLES/SOFTerminal.h"
+#include "INTERACTABLES/SOFDoor.h"
+#include "INTERACTABLES/SOFElevator.h"
 #include "DATA/SOFInteractableDefinition.h"
-
 
 // Standardverzeichnisse für das Scannen von Assets
 //static const TArray<FString> ScanDirectories = {
@@ -60,6 +63,14 @@ void USOFModManager::Initialize(FSubsystemCollectionBase& Collection)
 		USOFPlanetDefinition::StaticClass(),
 		false, // bHasBlueprintClasses=False
 		false  // bIsEditorOnly=False
+	);
+
+	// Interactables ← neu
+	UAssetManager::Get().ScanPathsForPrimaryAssets(
+		FPrimaryAssetType(TEXT("SOFInteractable")),
+		TArray<FString>{ TEXT("/Game") },
+		USOFInteractableDefinition::StaticClass(),
+		false, false
 	);
 
 	// Debug / Test
@@ -445,6 +456,18 @@ void USOFModManager::LoadAndRegisterDataAssets(const FSOFModInfo& ModInfo)
 	{
 		ContentRegistry->RegisterLevel(ModInfo.ModId, Lev);
 	}
+
+	// Interactables
+	TArray<USOFInteractableDefinition*> Interactables =
+		LoadAssetsOfType<USOFInteractableDefinition>(SearchRoot, FName("SOFInteractable"));
+
+	for (USOFInteractableDefinition* Interactable : Interactables)
+	{
+		ContentRegistry->RegisterInteractable(ModInfo.ModId, Interactable);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded ... %d interactables from mod %s"),
+		Interactables.Num(), *ModInfo.ModId);
 
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: Loaded %d weapons, %d planets, %d items, %d factions, %d characters, %d professions, %d quests, %d npcs, %d backgrounds from mod %s"),
@@ -1012,6 +1035,43 @@ void USOFModManager::RegisterConsoleCommands()
 			})
 	);
 
+	// === Interactables ===
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.ListInteractables"),
+		TEXT("List all registered interactables"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				if (!ContentRegistry) return;
+
+				TArray<USOFInteractableDefinition*> Interactables = ContentRegistry->GetAllInteractables();
+				UE_LOG(LogTemp, Warning, TEXT("=== SOF Interactables (%d) ==="), Interactables.Num());
+
+				for (USOFInteractableDefinition* Def : Interactables)
+				{
+					if (!Def) continue;
+
+					const FString ClassName = Def->ActorClass.IsNull()
+						? TEXT("none")
+						: Def->ActorClass.GetAssetName();
+
+					UE_LOG(LogTemp, Warning, TEXT("  %s → %s"),
+						*Def->InteractableId.ToString(),
+						*ClassName);
+				}
+			}),
+		ECVF_Default
+	));
+
+	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
+		TEXT("SOF.SpawnInteractables"),
+		TEXT("Spawn all registered interactables"),
+		FConsoleCommandDelegate::CreateLambda([this]()
+			{
+				SpawnInteractablesFromMod(TEXT(""));
+			}),
+		ECVF_Default
+	));
+
 	// Actions
 	ConsoleCommands.Add(IConsoleManager::Get().RegisterConsoleCommand(
 		TEXT("SOF.TravelPlanet"),
@@ -1316,6 +1376,154 @@ void USOFModManager::ApplySavedConfiguration()
 // Interactable Objects
 void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
 {
+	UWorld* World = GetWorld();
+	if (!World || !ContentRegistry) return;
+
+	int32 SpawnedCount = 0;
+
+	for (USOFInteractableDefinition* Def : ContentRegistry->GetAllInteractables())
+	{
+		if (!Def || Def->ActorClass.IsNull()) continue;
+
+		UClass* ActorClass = Def->ActorClass.LoadSynchronous();
+		if (!ActorClass) continue;
+
+		// Position aus dem Data Asset
+		const FVector Location = Def->SpawnLocation;
+		const FRotator Rotation = Def->SpawnRotation;
+
+		ASOFInteractableActor* Spawned = World->SpawnActor<ASOFInteractableActor>(
+			ActorClass,
+			Location,
+			Rotation
+		);
+
+		if (Spawned)
+		{
+			UE_LOG(LogTemp, Log, TEXT("SOF: Spawned '%s' at %s"),
+				*Def->InteractableId.ToString(),
+				*Location.ToString());
+			SpawnedCount++;
+		}
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Spawned %d interactables"), SpawnedCount);
+
+	/*
+	UWorld* World = GetWorld();
+	if (!World || !ContentRegistry) return;
+
+	int32 SpawnedCount = 0;
+
+	for (USOFInteractableDefinition* Def : ContentRegistry->GetAllInteractables())
+	{
+		if (!Def || Def->ActorClass.IsNull()) continue;
+
+		UClass* ActorClass = Def->ActorClass.LoadSynchronous();
+		if (!ActorClass) continue;
+
+		ASOFInteractableActor* Spawned = World->SpawnActor<ASOFInteractableActor>(
+			ActorClass,
+			FVector(SpawnedCount * 200.f, 0, 200), // hard codiert !!!
+			FRotator::ZeroRotator
+		);
+
+		if (Spawned)
+		{
+			UE_LOG(LogTemp, Log, TEXT("SOF: Spawned '%s'"), *Def->InteractableId.ToString());
+			SpawnedCount++;
+		}
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("SOF: Spawned %d interactables"), SpawnedCount)*/
+
+
+	/*
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	// Data Asset laden
+	USOFInteractableDefinition* Def = LoadObject<USOFInteractableDefinition>(
+		nullptr,
+		TEXT("/Game/SOF/DA_Interactable_Door.DA_Interactable_Door")
+	);
+
+	if (!Def)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: DA_Interactable_Door not found"));
+		return;
+	}
+
+	if (!Def->ActorClass)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: ActorClass is null in DA_Interactable_Door"));
+		return;
+	}
+
+	// Spawn
+	ASOFInteractableActor* Spawned = World->SpawnActor<ASOFInteractableActor>(
+		Def->ActorClass,
+		FVector(0, 0, 200),
+		FRotator::ZeroRotator
+	);
+
+	if (Spawned)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Spawned '%s' from Data Asset"), *Def->InteractableId.ToString());
+	}*/
+
+	/*
+	UWorld* World = GetWorld();
+	if (!World || !ContentRegistry) return;
+
+	// Alle Interactables des Mods holen
+	for (USOFInteractableDefinition* Def : ContentRegistry->GetAllInteractables())
+	{
+		if (!Def || !Def->ActorClass) continue;
+
+		World->SpawnActor<ASOFInteractableActor>(
+			Def->ActorClass,
+			FVector(0, 0, 200),
+			FRotator::ZeroRotator
+		);
+
+		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned %s"), *Def->InteractableId.ToString());
+	}*/
+
+	/*
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	// Test-Spawn einer Door
+	FVector Location = FVector(0, 0, 200);
+	FRotator Rotation = FRotator::ZeroRotator;
+
+	ASOFDoor* Door = World->SpawnActor<ASOFDoor>(
+		ASOFDoor::StaticClass(),
+		Location,
+		Rotation
+	);
+
+	if (Door)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SOF: Spawned TestDoor at %s"), *Location.ToString());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("SOF: Failed to spawn TestDoor"));
+	}
+
+	// Später: echte Interactables aus Registry laden
+	// if (USOFContentRegistry* Registry = GetContentRegistry())
+	// {
+	//     for (USOFInteractableDefinition* Def : Registry->GetAllInteractables())
+	//     {
+	//         SpawnInteractableFromDefinition(Def);
+	//     }
+	// }*/
+
+
+	/*
 	// test spawn
 	TArray<FSOFInteractableSpawn> Spawns;
 
@@ -1335,6 +1543,9 @@ void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
 	// Beispiel: Interactables aus einer Liste im Mod laden
 	// Hier musst du deine bestehende Mod-Datenstruktur anpassen
 	// (z. B. aus mod.json oder einem Data Asset)
+	*/
+
+
 
 	/*
 	TArray<FSOFInteractableSpawn> Spawns; // <- Hier deine Daten einlesen
@@ -1369,5 +1580,134 @@ void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
 
 		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned interactable '%s' at %s"),
 			*Spawn.InteractableId.ToString(), *Spawn.Location.ToString());
+	}*/
+}
+
+// sauberer
+void USOFModManager::SpawnInteractablesForLevel(USOFLevelDefinition* LevelDef)
+{
+	if (!LevelDef || !GetWorld() || !ContentRegistry) return;
+
+	UWorld* World = GetWorld();
+
+	for (const FSOFSpawnPoint& Spawn : LevelDef->InteractableSpawnPoints)
+	{
+		// InteractableId fehlt in FSOFSpawnPoint – wir nehmen den MarkerName als Id
+		USOFInteractableDefinition* Def = ContentRegistry->FindInteractable(Spawn.MarkerName);
+		if (!Def || Def->ActorClass.IsNull()) continue;
+
+		UClass* ActorClass = Def->ActorClass.LoadSynchronous();
+		if (!ActorClass) continue;
+
+		World->SpawnActor<ASOFInteractableActor>(
+			ActorClass,
+			Spawn.Location,
+			Spawn.Rotation
+		);
+	}
+}
+
+
+// Interactables
+void USOFModManager::SpawnInteractablesForProfession(USOFProfessionDefinition* Profession)
+{
+	if (!Profession) return;
+
+	// Variante A: Über ModId der Profession
+	if (!Profession->ProfessionId.IsNone())
+	{
+		SpawnInteractablesFromMod(Profession->ProfessionId.ToString());
+		//SpawnInteractablesForLevel(Profession->ProfessionId.ToString());
+		return;
+	}
+
+	// Variante B: Falls die Profession selbst eine Liste von Interactables enthält
+	// (du müsstest das Data Asset entsprechend erweitern)
+	UE_LOG(LogTemp, Log, TEXT("SOF: Spawning interactables for profession %s"), *Profession->ProfessionId.ToString());
+}
+
+/*void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
+{
+	if (ModId.IsEmpty()) return;
+
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	USOFContentRegistry* Registry = GetContentRegistry();
+	if (!Registry) return;
+
+	// Beispiel: Alle NPCs des Mods spawnen
+	for (USOFNpcDefinition* NpcDef : Registry->GetAllNpcs())
+	{
+		if (!NpcDef || NpcDef->NpcId != ModId) continue;
+
+		SpawnNpcFromDefinition(NpcDef);
+	}
+
+	// Beispiel: Alle Terminals / Doors / Elevators spawnen
+	// (Hier musst du die entsprechende Liste aus der Registry holen)
+	// for (USOFInteractableDefinition* Def : Registry->GetAllInteractables())
+	// {
+	//     if (Def && Def->ModId == ModId)
+	//     {
+	//         SpawnInteractableFromDefinition(Def);
+	//     }
+	// }
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Finished spawning interactables for mod %s"), *ModId);
+}*/
+
+void USOFModManager::SpawnNpcFromDefinition(USOFNpcDefinition* NpcDef)
+{
+	if (!NpcDef || !GetWorld()) return;
+
+	// Spawn-Position aus der Definition lesen
+	//FVector SpawnLocation = NpcDef->SpawnLocation;
+	//FRotator SpawnRotation = NpcDef->SpawnRotation;
+
+	// Actor spawnen
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	/*ASOFInteractableNpc* Npc = GetWorld()->SpawnActor<ASOFInteractableNpc>(
+		ASOFInteractableNpc::StaticClass(),
+		SpawnLocation,
+		SpawnRotation,
+		SpawnParams
+	);*/
+
+	/*if (Npc)
+	{
+		// Definition an den NPC übergeben
+		Npc->InitializeFromDefinition(NpcDef);
+		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned NPC %s"), *NpcDef->NpcId.ToString());
+	}*/
+}
+
+void USOFModManager::SpawnInteractableFromDefinition(USOFInteractableDefinition* Def)
+{
+	if (!Def || !GetWorld()) return;
+
+	UClass* ActorClass = Def->ActorClass.LoadSynchronous();
+	if (!ActorClass) return;
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	/*AActor* SpawnedActor = GetWorld()->SpawnActor<AActor>(
+		ActorClass,
+		Def->SpawnLocation,
+		Def->SpawnRotation,
+		SpawnParams
+	);*/
+
+	/*if (SpawnedActor)
+	{
+		// Optional: Initialisierung aufrufen
+		if (ASOFInteractableActor* Interactable = Cast<ASOFInteractableActor>(SpawnedActor))
+		{
+			Interactable->InitializeFromDefinition(Def);
+		}
+		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned interactable %s"), *Def->InteractableId.ToString());
 	}*/
 }
