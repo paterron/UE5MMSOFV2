@@ -1,6 +1,14 @@
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
+
 #include "INTERACTABLES/SOFDoor.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
+
+#include "INTERACTABLES/SOFInteractableActor.h"
+#include "DATA/SOFInteractableDefinition.h"
 
 ASOFDoor::ASOFDoor()
 {
@@ -90,3 +98,23 @@ void ASOFDoor::Tick(float DeltaTime)
 		bIsMoving = false;
 	}
 }
+
+void ASOFDoor::InitializeFromDefinition_Implementation(USOFInteractableDefinition* Definition)
+{
+	if (!Definition) return;
+
+	OpenAngle = Definition->OpenAngle;
+	OpenSpeed = Definition->OpenSpeed;
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Door '%s' initialized (Angle=%.1f, Speed=%.1f)"),
+		*Definition->InteractableId.ToString(), OpenAngle, OpenSpeed);
+}
+
+/*
+void ASOFDoor::CustomizeInteractionEventData(const FGameplayTag& InteractionEventTag, FGameplayEventData& InOutEventData)
+{
+	Super::CustomizeInteractionEventData(InteractionEventTag, InOutEventData);
+
+	// Eigene Logik auslösen
+	OnInteract(Cast<AActor>(InOutEventData.Instigator));
+}*/

@@ -100,7 +100,11 @@ void USOFLevelSpawnSubsystem::SpawnNPCs(USOFLevelDefinition* LevelDef)
 			}
 		}
 
-		// Hier deinen NPC spawnen
+		// TODO: Hier deinen echten NPC-Spawn einsetzen
+		// Beispiel:
+		// ASOFInteractableNpc* Npc = GetWorld()->SpawnActor<ASOFInteractableNpc>(...);
+		// Npc->InitializeFromDefinition(NpcDef);
+
 		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned NPC '%s' at %s"), *NpcDef->NpcId.ToString(), *SpawnLocation.ToString());
 	}
 }
@@ -167,7 +171,7 @@ void USOFLevelSpawnSubsystem::SpawnInteractables(USOFLevelDefinition* LevelDef)
 		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned Interactable at %s"), *SpawnLocation.ToString());
 	}*/
 
-	if (!GetWorld()) return;
+	/*if (!GetWorld()) return;
 
 	for (int32 i = 0; i < LevelDef->Interactables.Num(); i++)
 	{
@@ -193,6 +197,42 @@ void USOFLevelSpawnSubsystem::SpawnInteractables(USOFLevelDefinition* LevelDef)
 
 		if (AActor* Spawned = GetWorld()->SpawnActor<AActor>(ActorClass, SpawnLocation, SpawnRotation))
 		{
+			UE_LOG(LogTemp, Log, TEXT("SOF: Spawned Interactable '%s' at %s"),
+				*Def->InteractableId.ToString(), *SpawnLocation.ToString());
+		}
+	}*/
+
+	if (!GetWorld() || !LevelDef) return;
+
+	for (int32 i = 0; i < LevelDef->Interactables.Num(); i++)
+	{
+		USOFInteractableDefinition* Def = LevelDef->Interactables[i].LoadSynchronous();
+		if (!Def || Def->ActorClass.IsNull()) continue;
+
+		UClass* ActorClass = Def->ActorClass.LoadSynchronous();
+		if (!ActorClass) continue;
+
+		FVector SpawnLocation = FVector::ZeroVector;
+		FRotator SpawnRotation = FRotator::ZeroRotator;
+
+		if (LevelDef->InteractableSpawnPoints.IsValidIndex(i))
+		{
+			GetSpawnTransform(LevelDef->InteractableSpawnPoints[i], SpawnLocation, SpawnRotation);
+		}
+
+		// Fallback, damit es wenigstens irgendwo erscheint
+		if (SpawnLocation.IsNearlyZero())
+		{
+			SpawnLocation = FVector(i * 300.f, 0.f, 100.f);
+		}
+
+		if (AActor* Spawned = GetWorld()->SpawnActor<AActor>(ActorClass, SpawnLocation, SpawnRotation))
+		{
+			if (ASOFInteractableActor* Interactable = Cast<ASOFInteractableActor>(Spawned))
+			{
+				Interactable->InitializeFromDefinition(Def);
+			}
+
 			UE_LOG(LogTemp, Log, TEXT("SOF: Spawned Interactable '%s' at %s"),
 				*Def->InteractableId.ToString(), *SpawnLocation.ToString());
 		}

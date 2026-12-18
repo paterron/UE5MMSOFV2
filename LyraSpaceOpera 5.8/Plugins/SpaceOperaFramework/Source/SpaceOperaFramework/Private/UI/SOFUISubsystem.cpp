@@ -2584,7 +2584,8 @@ void USOFUISubsystem::SpawnInteractablesForCurrentProfession()
         // die alle Interactables des aktuellen Mods / der Profession spawnt
         // ModManager->SpawnInteractablesFromMod(Profession->ModId);
         // oder
-        ModManager->SpawnInteractablesForProfession(Profession);
+        //ModManager->SpawnInteractablesForProfession(Profession);
+        // Entfernt – Interactables werden jetzt über die LevelDefinition gespawnt
     }
 
     // Variante B: Direkt über die Registry

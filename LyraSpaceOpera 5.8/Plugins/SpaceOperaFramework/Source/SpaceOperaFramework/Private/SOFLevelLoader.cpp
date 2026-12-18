@@ -287,6 +287,7 @@ void USOFLevelLoader::UnloadCurrentLevel()
 
 void USOFLevelLoader::OnLevelLoaded()
 {
+	/*
 	UE_LOG(LogTemp, Log, TEXT("SOF: Mod level loaded"));
 
 	// LevelDefinition holen (wir müssen sie merken)
@@ -304,6 +305,18 @@ void USOFLevelLoader::OnLevelLoaded()
 
 	// Hier kannst du Interactables / NPCs spawnen
 	// oder den PlayerStart aus dem Level suchen
+	*/
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Mod level loaded"));
+
+	if (PendingLevelDef)
+	{
+		if (USOFLevelSpawnSubsystem* SpawnSys = GetGameInstance()->GetSubsystem<USOFLevelSpawnSubsystem>())
+		{
+			SpawnSys->SpawnLevelContent(PendingLevelDef);
+		}
+		PendingLevelDef = nullptr;
+	}
 }
 
 void USOFLevelLoader::OnLevelUnloaded()

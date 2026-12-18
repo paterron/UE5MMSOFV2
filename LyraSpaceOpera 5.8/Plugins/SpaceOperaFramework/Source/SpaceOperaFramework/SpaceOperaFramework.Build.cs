@@ -21,7 +21,11 @@ public class SpaceOperaFramework : ModuleRules
             "UMG",
             "CommonUI",
             "CommonGame",
-            "GameplayTags"
+            "GameplayTags",
+            "InputCore",
+	        "GameplayAbilities",
+            "GameplayTags",
+            "GameplayTasks"
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]
@@ -29,6 +33,11 @@ public class SpaceOperaFramework : ModuleRules
             "Slate",
             "SlateCore",
             "UMG"
+        });
+
+        PrivateIncludePathModuleNames.AddRange(new string[]
+        {
+            "LyraGame"
         });
     }
 }

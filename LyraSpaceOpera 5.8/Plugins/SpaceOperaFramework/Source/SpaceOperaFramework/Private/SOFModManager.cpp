@@ -1069,7 +1069,8 @@ void USOFModManager::RegisterConsoleCommands()
 		TEXT("Spawn all registered interactables"),
 		FConsoleCommandDelegate::CreateLambda([this]()
 			{
-				SpawnInteractablesFromMod(TEXT(""));
+				//SpawnInteractablesFromMod(TEXT(""));
+				// Entfernt – Spawns laufen jetzt über SOFLevelSpawnSubsystem beim Level-Load
 			}),
 		ECVF_Default
 	));
@@ -1376,7 +1377,16 @@ void USOFModManager::ApplySavedConfiguration()
 }
 
 // Interactable Objects
-void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
+/*
+notfalls, wenn man die funktionen noch braucht, nur noch durchreichen
+if (USOFLevelSpawnSubsystem* SpawnSys = GetGameInstance()->GetSubsystem<USOFLevelSpawnSubsystem>())
+	{
+		SpawnSys->SpawnLevelContent(LevelDef);
+	}
+*/
+
+
+/*void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
 {
 	UWorld* World = GetWorld();
 	if (!World || !ContentRegistry) return;
@@ -1410,7 +1420,7 @@ void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: Spawned %d interactables"), SpawnedCount);
-
+	*/
 	/*
 	UWorld* World = GetWorld();
 	if (!World || !ContentRegistry) return;
@@ -1583,10 +1593,10 @@ void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
 		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned interactable '%s' at %s"),
 			*Spawn.InteractableId.ToString(), *Spawn.Location.ToString());
 	}*/
-}
+//}
 
 // sauberer
-void USOFModManager::SpawnInteractablesForLevel(USOFLevelDefinition* LevelDef)
+/*void USOFModManager::SpawnInteractablesForLevel(USOFLevelDefinition* LevelDef)
 {
 	if (!LevelDef || !GetWorld() || !ContentRegistry) return;
 
@@ -1607,11 +1617,11 @@ void USOFModManager::SpawnInteractablesForLevel(USOFLevelDefinition* LevelDef)
 			Spawn.Rotation
 		);
 	}
-}
+}*/
 
 
 // Interactables
-void USOFModManager::SpawnInteractablesForProfession(USOFProfessionDefinition* Profession)
+/*void USOFModManager::SpawnInteractablesForProfession(USOFProfessionDefinition* Profession)
 {
 	if (!Profession) return;
 
@@ -1626,7 +1636,7 @@ void USOFModManager::SpawnInteractablesForProfession(USOFProfessionDefinition* P
 	// Variante B: Falls die Profession selbst eine Liste von Interactables enthält
 	// (du müsstest das Data Asset entsprechend erweitern)
 	UE_LOG(LogTemp, Log, TEXT("SOF: Spawning interactables for profession %s"), *Profession->ProfessionId.ToString());
-}
+}*/
 
 /*void USOFModManager::SpawnInteractablesFromMod(const FString& ModId)
 {
@@ -1659,7 +1669,7 @@ void USOFModManager::SpawnInteractablesForProfession(USOFProfessionDefinition* P
 	UE_LOG(LogTemp, Log, TEXT("SOF: Finished spawning interactables for mod %s"), *ModId);
 }*/
 
-void USOFModManager::SpawnNpcFromDefinition(USOFNpcDefinition* NpcDef)
+/*void USOFModManager::SpawnNpcFromDefinition(USOFNpcDefinition* NpcDef)
 {
 	if (!NpcDef || !GetWorld()) return;
 
@@ -1670,7 +1680,7 @@ void USOFModManager::SpawnNpcFromDefinition(USOFNpcDefinition* NpcDef)
 	// Actor spawnen
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-
+	*/
 	/*ASOFInteractableNpc* Npc = GetWorld()->SpawnActor<ASOFInteractableNpc>(
 		ASOFInteractableNpc::StaticClass(),
 		SpawnLocation,
@@ -1684,9 +1694,9 @@ void USOFModManager::SpawnNpcFromDefinition(USOFNpcDefinition* NpcDef)
 		Npc->InitializeFromDefinition(NpcDef);
 		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned NPC %s"), *NpcDef->NpcId.ToString());
 	}*/
-}
+//}
 
-void USOFModManager::SpawnInteractableFromDefinition(USOFInteractableDefinition* Def)
+/*void USOFModManager::SpawnInteractableFromDefinition(USOFInteractableDefinition* Def)
 {
 	if (!Def || !GetWorld()) return;
 
@@ -1695,6 +1705,7 @@ void USOFModManager::SpawnInteractableFromDefinition(USOFInteractableDefinition*
 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	*/
 
 	/*AActor* SpawnedActor = GetWorld()->SpawnActor<AActor>(
 		ActorClass,
@@ -1712,4 +1723,4 @@ void USOFModManager::SpawnInteractableFromDefinition(USOFInteractableDefinition*
 		}
 		UE_LOG(LogTemp, Log, TEXT("SOF: Spawned interactable %s"), *Def->InteractableId.ToString());
 	}*/
-}
+//}

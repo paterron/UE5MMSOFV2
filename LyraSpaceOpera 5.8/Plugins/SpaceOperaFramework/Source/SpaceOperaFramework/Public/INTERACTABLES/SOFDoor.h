@@ -1,9 +1,15 @@
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
+
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Components/StaticMeshComponent.h"
 
 #include "INTERACTABLES/SOFInteractableActor.h"
+#include "DATA/SOFInteractableDefinition.h"
 
 #include "SOFDoor.generated.h"
 
@@ -29,6 +35,8 @@ public:
 	// Das sichtbare Mesh der Tür
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SOF|Door")
 	TObjectPtr<UStaticMeshComponent> DoorMesh;
+
+	void InitializeFromDefinition_Implementation(USOFInteractableDefinition* Definition);
 
 protected:
 	virtual void BeginPlay() override;

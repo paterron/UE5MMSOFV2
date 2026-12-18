@@ -1,3 +1,8 @@
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -32,14 +37,47 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF")
 	FText DisplayName;
 
-	// Optional: Zusätzliche Daten (z. B. für Spaceship-Module)
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Spaceship")
-	TMap<FIntVector, TSoftObjectPtr<UStaticMesh>> SpaceshipModules;
-
 	// Position
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
 	FVector SpawnLocation = FVector::ZeroVector;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
 	FRotator SpawnRotation = FRotator::ZeroRotator;
+
+
+	// Door
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Door", meta = (EditCondition = "InteractableType == ESOFInteractableType::Door"))
+	float OpenAngle = 90.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Door", meta = (EditCondition = "InteractableType == ESOFInteractableType::Door"))
+	float OpenSpeed = 2.f;
+
+	// Elevator
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Elevator", meta = (EditCondition = "InteractableType == ESOFInteractableType::Elevator"))
+	float ElevatorSpeed = 200.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Elevator", meta = (EditCondition = "InteractableType == ESOFInteractableType::Elevator"))
+	TArray<FVector> FloorPositions;
+
+	// Terminal
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Terminal", meta = (EditCondition = "InteractableType == ESOFInteractableType::Terminal"))
+	FName LinkedQuestId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Terminal", meta = (EditCondition = "InteractableType == ESOFInteractableType::Terminal"))
+	FText TerminalText;
+
+	// Vehicle / Spaceship
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Vehicle", meta = (EditCondition = "InteractableType == ESOFInteractableType::Vehicle || InteractableType == ESOFInteractableType::Spaceship"))
+	float MaxSpeed = 1000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Vehicle", meta = (EditCondition = "InteractableType == ESOFInteractableType::Vehicle || InteractableType == ESOFInteractableType::Spaceship"))
+	float Acceleration = 500.f;
+
+	// Spaceship-Module (bestehend)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Spaceship", meta = (EditCondition = "InteractableType == ESOFInteractableType::Spaceship"))
+	TMap<FIntVector, TSoftObjectPtr<UStaticMesh>> SpaceshipModules;
+
+	// Optional: Zusätzliche Daten (z. B. für Spaceship-Module)
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Spaceship")
+	//TMap<FIntVector, TSoftObjectPtr<UStaticMesh>> SpaceshipModules;
 };

@@ -90,18 +90,18 @@ public:
 	void ApplySavedConfiguration();
 
 	// Interactable Objects
-	UFUNCTION(BlueprintCallable, Category = "SOF|Spawn")
-	void SpawnInteractablesFromMod(const FString& ModId);
+	//UFUNCTION(BlueprintCallable, Category = "SOF|Spawn")
+	//void SpawnInteractablesFromMod(const FString& ModId);
 
 	// Interactables
 	// Spawnt alle Interactables, die zu einer bestimmten Profession / einem Mod gehören
-	UFUNCTION(BlueprintCallable, Category = "SOF|ModManager")
-	void SpawnInteractablesForProfession(USOFProfessionDefinition* Profession);
+	//UFUNCTION(BlueprintCallable, Category = "SOF|ModManager")
+	//void SpawnInteractablesForProfession(USOFProfessionDefinition* Profession);
 
-	void SpawnNpcFromDefinition(USOFNpcDefinition* NpcDef);
-	void SpawnInteractableFromDefinition(USOFInteractableDefinition* Def);
+	//void SpawnNpcFromDefinition(USOFNpcDefinition* NpcDef);
+	//void SpawnInteractableFromDefinition(USOFInteractableDefinition* Def);
 
-	void SpawnInteractablesForLevel(USOFLevelDefinition* LevelDef);
+	//void SpawnInteractablesForLevel(USOFLevelDefinition* LevelDef);
 
 protected:
 	bool LoadModManifest(const FString& ModDirectory, FSOFModInfo& OutInfo);
