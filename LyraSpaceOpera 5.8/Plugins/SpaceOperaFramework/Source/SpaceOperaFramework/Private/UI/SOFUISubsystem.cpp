@@ -53,6 +53,8 @@
 #include "SOFSaveManager.h"
 #include "SOFLevelLoader.h"
 
+//#include "LyraGame/SOF/SOFLyraBridge.h"
+
 // 
 void USOFUISubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -2534,6 +2536,15 @@ void USOFUISubsystem::OnProfessionLevelStreamed()
 
     // 3. Optional: Start-Quest starten
     StartProfessionQuest();
+
+    // 4. Interact - Input binden(E - Taste)
+    //if (USOFLyraBridge* Bridge = GetGameInstance()->GetSubsystem<USOFLyraBridge>())
+    //{
+    //    Bridge->BindInteractInput();
+    //}
+
+    // Input auf Game umstellen
+    SetMenuInputMode(false);
 }
 
 //

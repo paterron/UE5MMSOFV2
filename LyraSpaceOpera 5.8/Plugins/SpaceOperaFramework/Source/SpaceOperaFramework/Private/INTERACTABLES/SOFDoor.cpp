@@ -9,6 +9,7 @@
 
 #include "INTERACTABLES/SOFInteractableActor.h"
 #include "DATA/SOFInteractableDefinition.h"
+#include "DATA/SOFDoorDefinition.h"
 
 ASOFDoor::ASOFDoor()
 {
@@ -17,6 +18,8 @@ ASOFDoor::ASOFDoor()
 	// Mesh erstellen
 	DoorMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorMesh"));
 	RootComponent = DoorMesh;
+
+	DoorMesh->SetMobility(EComponentMobility::Movable);
 
 	// Test
 	// Standard-Mesh (Cube)
@@ -44,8 +47,15 @@ ASOFDoor::ASOFDoor()
 void ASOFDoor::BeginPlay()
 {
 	Super::BeginPlay();
-	ClosedRotation = GetActorRotation();
+	//ClosedRotation = GetActorRotation();
+	//TargetRotation = ClosedRotation;
+	ClosedRotation = DoorMesh ? DoorMesh->GetRelativeRotation() : GetActorRotation();
 	TargetRotation = ClosedRotation;
+
+	if(DoorMesh)
+	{
+		DoorMesh->SetMobility(EComponentMobility::Movable);
+	}
 
 	// Mesh zur Laufzeit laden
 	if (DoorMesh && !DoorMesh->GetStaticMesh())
@@ -66,6 +76,28 @@ void ASOFDoor::BeginPlay()
 
 void ASOFDoor::OnInteract_Implementation(AActor* Interactor)
 {
+	/*bIsOpen = !bIsOpen;
+	bIsMoving = true;
+
+	if (bIsOpen)
+	{
+		TargetRotation = ClosedRotation + FRotator(0.f, OpenAngle, 0.f);
+		InteractionPrompt = FText::FromString(TEXT("Close"));
+	}
+	else
+	{
+		TargetRotation = ClosedRotation;
+		InteractionPrompt = FText::FromString(TEXT("Open"));
+	}
+
+	// Timer
+	//GetWorld()->GetTimerManager().ClearTimer(DoorTimerHandle);
+	//GetWorld()->GetTimerManager().SetTimer(DoorTimerHandle, this, &ASOFDoor::UpdateDoorRotation, 0.016f, true);
+	//GetWorld()->GetTimerManager().SetTimer(DoorTimerHandle, this, &ASOFDoor::Tick, 0.016f, true);
+
+	UE_LOG(LogTemp, Log, TEXT("SOF: Door %s is now %s"), *GetName(), bIsOpen ? TEXT("open") : TEXT("closed"));
+	*/
+
 	bIsOpen = !bIsOpen;
 	bIsMoving = true;
 
@@ -85,7 +117,7 @@ void ASOFDoor::OnInteract_Implementation(AActor* Interactor)
 
 void ASOFDoor::Tick(float DeltaTime)
 {
-	Super::Tick(DeltaTime);
+	/*Super::Tick(DeltaTime);
 
 	if (!bIsMoving) return;
 
@@ -96,15 +128,56 @@ void ASOFDoor::Tick(float DeltaTime)
 	if (NewRotation.Equals(TargetRotation, 1.f))
 	{
 		bIsMoving = false;
+	}*/
+
+	Super::Tick(DeltaTime);
+
+	if (!bIsMoving || !DoorMesh) return;
+
+	FRotator Current = DoorMesh->GetRelativeRotation();
+	FRotator NewRotation = FMath::RInterpTo(Current, TargetRotation, DeltaTime, OpenSpeed);
+
+	DoorMesh->SetRelativeRotation(NewRotation);
+
+	if (NewRotation.Equals(TargetRotation, 1.f))
+	{
+		bIsMoving = false;
+		UE_LOG(LogTemp, Log, TEXT("SOF: Door finished moving"));
 	}
 }
 
 void ASOFDoor::InitializeFromDefinition_Implementation(USOFInteractableDefinition* Definition)
 {
-	if (!Definition) return;
+	Super::InitializeFromDefinition_Implementation(Definition);
 
-	OpenAngle = Definition->OpenAngle;
-	OpenSpeed = Definition->OpenSpeed;
+	if (USOFDoorDefinition* DoorDef = Cast<USOFDoorDefinition>(Definition))
+	{
+		if (!DoorDef->DoorMesh.IsNull())
+		{
+			if (UStaticMesh* LoadedMesh = DoorDef->DoorMesh.LoadSynchronous())
+			{
+				DoorMesh->SetStaticMesh(LoadedMesh);
+			}
+		}
+
+		OpenAngle = DoorDef->OpenAngle;
+		OpenSpeed = DoorDef->OpenSpeed;
+	}
+
+	//if (!Definition) return;
+
+	//if (!Definition->Mesh.IsNull())
+	/*if (!DoorMesh.IsNull())
+	{
+		//if (UStaticMesh* LoadedMesh = Definition->Mesh.LoadSynchronous())
+		if (UStaticMesh* LoadedMesh = DoorMesh.LoadSynchronous())
+		{
+			DoorMesh->SetStaticMesh(LoadedMesh);
+		}
+	}*/
+
+	//OpenAngle = Definition->OpenAngle;
+	//OpenSpeed = Definition->OpenSpeed;
 
 	UE_LOG(LogTemp, Log, TEXT("SOF: Door '%s' initialized (Angle=%.1f, Speed=%.1f)"),
 		*Definition->InteractableId.ToString(), OpenAngle, OpenSpeed);

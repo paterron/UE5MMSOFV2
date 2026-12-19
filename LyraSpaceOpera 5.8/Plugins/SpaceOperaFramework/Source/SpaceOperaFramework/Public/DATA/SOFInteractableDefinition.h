@@ -46,11 +46,11 @@ public:
 
 
 	// Door
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Door", meta = (EditCondition = "InteractableType == ESOFInteractableType::Door"))
-	float OpenAngle = 90.f;
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Door", meta = (EditCondition = "InteractableType == ESOFInteractableType::Door"))
+	//float OpenAngle = 90.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Door", meta = (EditCondition = "InteractableType == ESOFInteractableType::Door"))
-	float OpenSpeed = 2.f;
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Door", meta = (EditCondition = "InteractableType == ESOFInteractableType::Door"))
+	//float OpenSpeed = 2.f;
 
 	// Elevator
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SOF|Elevator", meta = (EditCondition = "InteractableType == ESOFInteractableType::Elevator"))

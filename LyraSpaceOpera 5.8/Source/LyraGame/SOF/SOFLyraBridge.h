@@ -1,10 +1,19 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "SOFCharacterSelectionSubsystem.h"
+
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+
 #include "SOFLyraBridge.generated.h"
 
 class USOFWeaponDefinition;
@@ -36,6 +45,21 @@ public:
 	UFUNCTION()
 	void OnPreviewRequested(AActor* PreviewActor, USOFCharacterDefinition* CharacterDef);
 
+	// Button Press Interaction, z.B. E
+	UFUNCTION()
+	void OnInteractPressed();
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> InteractAction;
+
+	void SetupEnhancedInput();
+	void SetupEnhancedInteract(APlayerController* PC);
+
+	void BindInteractInput();
+
+	UFUNCTION()
+	void OnProfessionLevelStreamed();
+
 protected:
 	void RegisterConsoleCommands();
 	void UnregisterConsoleCommands();
@@ -47,5 +71,9 @@ protected:
 	void OnProfessionSelected(USOFProfessionDefinition* SelectedProfession);
 
 private:
+	// Button Press Interaction, z.B. E
+	//void BindInteractInput();
+	void TryBindInteractInput();
+
 	TArray<IConsoleObject*> ConsoleCommands;
 };

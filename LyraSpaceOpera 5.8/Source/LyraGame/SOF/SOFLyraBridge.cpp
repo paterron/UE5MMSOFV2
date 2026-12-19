@@ -1,4 +1,7 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Space Opera Framework (SOF)
+// copyright Froschzeichen_paterron
+//
+// Developed with assistance from Grok (xAI)
 
 #include "SOFLyraBridge.h"
 
@@ -33,7 +36,7 @@
 #include "Camera/LyraCameraMode.h"
 #include "AbilitySystem/LyraAbilityTagRelationshipMapping.h"
 #include "Character/LyraPawnExtensionComponent.h"
-#include "Cosmetics/LyraPawnComponent_CharacterParts.h"   // oder der korrekte Header f�r Character Parts
+#include "Cosmetics/LyraPawnComponent_CharacterParts.h"   // oder der korrekte Header für Character Parts
 #include "GameFramework/PlayerState.h"
 
 #include "AbilitySystem/LyraAbilitySet.h"
@@ -54,6 +57,18 @@
 #include "GameFramework/PlayerController.h"
 
 #include "DATA/SOFCharacterDefinition.h"
+
+#include "INTERACTABLES/SOFInteractableActor.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
+
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+
 
 void USOFLyraBridge::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -78,6 +93,25 @@ void USOFLyraBridge::Initialize(FSubsystemCollectionBase& Collection)
 			{
 				Sel->OnPreviewRequested.AddDynamic(this, &USOFLyraBridge::OnPreviewRequested);
 			}
+	}
+
+	// Button Press Interaction
+	// Nach dem Start den Input binden
+	if (UWorld* World = GetWorld())
+	{
+		//World->GetTimerManager().SetTimerForNextTick([this]()
+		//	{
+		//		BindInteractInput();
+		//	});
+
+		//FTimerHandle TimerHandle;
+		//World->GetTimerManager().SetTimer(TimerHandle, [this]()
+		//	{
+		//		BindInteractInput();
+		//	}, 1.0f, false);
+
+		FTimerHandle Handle;
+		World->GetTimerManager().SetTimer(Handle, this, &USOFLyraBridge::TryBindInteractInput, 2.0f, false);
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: LyraBridge initialized"));
@@ -178,7 +212,7 @@ void USOFLyraBridge::OnCharacterSelected(USOFCharacterDefinition* SelectedCharac
 	if (!SelectedCharacter) return;
 
 	UE_LOG(LogTemp, Warning, TEXT("SOF: Character selected: %s (waiting for profession)"), *SelectedCharacter->CharacterId.ToString());
-	// Hier bewusst nichts weiter � Level-Start kommt erst nach Profession
+	// Hier bewusst nichts weiter – Level-Start kommt erst nach Profession
 }
 
 // Profession Selection Handling
@@ -223,7 +257,7 @@ void USOFLyraBridge::OnProfessionSelected(USOFProfessionDefinition* Profession)
 		}
 	}
 
-	// 3. Charakter nach kurzer Verz�gerung anwenden
+	// 3. Charakter nach kurzer Verzögerung anwenden
 	FTimerHandle TimerHandle;
 	GI->GetTimerManager().SetTimer(TimerHandle, [this]()
 		{
@@ -322,14 +356,14 @@ void USOFLyraBridge::ApplySelectedCharacterToPlayer()
 	UWorld* World = GetWorld();
 	if (!World) return;
 
-	// Default Pawn Class setzen (wirkt beim n�chsten Restart)
+	// Default Pawn Class setzen (wirkt beim nächsten Restart)
 	if (AGameModeBase* GameMode = World->GetAuthGameMode())
 	{
 		GameMode->DefaultPawnClass = PawnClass;
 		UE_LOG(LogTemp, Warning, TEXT("SOF: Set DefaultPawnClass to %s"), *PawnClass->GetName());
 	}
 
-	// Bestehenden Pawn zerst�ren und neu spawnen
+	// Bestehenden Pawn zerstören und neu spawnen
 	if (APawn* CurrentPawn = PC->GetPawn())
 	{
 		CurrentPawn->Destroy();
@@ -387,7 +421,7 @@ void USOFLyraBridge::ApplyPreviewCharacterParts(AActor* PreviewActor, USOFCharac
 
 	if (!PartsComp)
 	{
-		// Component manuell hinzuf�gen
+		// Component manuell hinzufügen
 		PartsComp = NewObject<ULyraPawnComponent_CharacterParts>(PreviewActor);
 		if (PartsComp)
 		{
@@ -403,7 +437,7 @@ void USOFLyraBridge::ApplyPreviewCharacterParts(AActor* PreviewActor, USOFCharac
 		return;
 	}
 
-	// Parts hinzuf�gen
+	// Parts hinzufügen
 	for (const TSoftClassPtr<UObject>& SoftPart : CharacterDef->CharacterParts)
 	{
 		if (UClass* PartClass = SoftPart.LoadSynchronous())
@@ -542,4 +576,163 @@ void USOFLyraBridge::ApplyPreviewCharacterParts(AActor* PreviewActor, USOFCharac
 void USOFLyraBridge::OnPreviewRequested(AActor* PreviewActor, USOFCharacterDefinition* CharacterDef)
 {
 	ApplyPreviewCharacterParts(PreviewActor, CharacterDef);
+}
+
+// Button Press Interaction
+void USOFLyraBridge::BindInteractInput()
+{
+	/*if (APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController())
+	{
+		if (PC->InputComponent)
+		{
+			//PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &USOFLyraBridge::OnInteractPressed);
+			PC->InputComponent->BindKey(EKeys::N, IE_Pressed, this, &USOFLyraBridge::OnInteractPressed);
+		}
+	}*/
+
+	/*if (UGameInstance* GI = GetGameInstance())
+	{
+		if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+		{
+			if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PC->InputComponent))
+			{
+				// Temporäres Input Action erstellen (oder besser: eines aus einem InputConfig laden)
+				if (!InteractAction)
+				{
+					InteractAction = NewObject<UInputAction>(this);
+					InteractAction->ValueType = EInputActionValueType::Boolean;
+				}
+
+				EnhancedInput->BindAction(InteractAction, ETriggerEvent::Started, this, &USOFLyraBridge::OnInteractPressed);
+
+				// Mapping Context hinzufügen
+				if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+				{
+					// Hier müsstest du einen Mapping Context erstellen und E-Taste darauf mappen
+					// Oder einen bestehenden aus Lyra nutzen
+				}
+
+				UE_LOG(LogTemp, Log, TEXT("SOF: Enhanced Interact input bound"));
+			}
+		}
+	}*/
+
+	/*
+	UE_LOG(LogTemp, Warning, TEXT("SOF: BindInteractInput called"));
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("SOF: Got PlayerController"));
+			if (PC->InputComponent)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("SOF: InputComponent is valid"));
+				PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &USOFLyraBridge::OnInteractPressed);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Error, TEXT("SOF: InputComponent is NULL"));
+			}
+		}
+		else
+		{
+			UE_LOG(LogTemp, Error, TEXT("SOF: No PlayerController"));
+		}
+	}*/
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (APlayerController* PC = GI->GetFirstLocalPlayerController())
+		{
+			SetupEnhancedInteract(PC);
+		}
+	}
+}
+
+void USOFLyraBridge::SetupEnhancedInteract(APlayerController* PC)
+{
+	if (!PC) return;
+
+	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PC->InputComponent);
+	if (!EnhancedInput) return;
+
+	// Input Action erzeugen (falls noch nicht vorhanden)
+	if (!InteractAction)
+	{
+		InteractAction = NewObject<UInputAction>(this);
+		InteractAction->ValueType = EInputActionValueType::Boolean;
+	}
+
+	// Action binden
+	EnhancedInput->BindAction(InteractAction, ETriggerEvent::Started, this, &USOFLyraBridge::OnInteractPressed);
+
+	// Mapping Context erstellen und E-Taste darauf legen
+	UInputMappingContext* IMC = NewObject<UInputMappingContext>(this);
+	//IMC->MapKey(InteractAction, EKeys::E);
+	IMC->MapKey(InteractAction, EKeys::N);
+
+	// Mapping Context dem Local Player hinzufügen
+	if (ULocalPlayer* LocalPlayer = PC->GetLocalPlayer())
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+		{
+			//Subsystem->AddMappingContext(IMC, 0);
+			Subsystem->AddMappingContext(IMC, 10); // Höhere Priorität als Standard-Mappings
+			UE_LOG(LogTemp, Warning, TEXT("SOF: Enhanced Interact bound to E"));
+		}
+	}
+}
+
+void USOFLyraBridge::OnInteractPressed()
+{
+	UGameInstance* GI = GetGameInstance();
+	if (!GI) return;
+
+	APlayerController* PC = GI->GetFirstLocalPlayerController();
+	if (!PC) return;
+
+	APawn* Pawn = PC->GetPawn();
+	if (!Pawn) return;
+
+	FVector Start = Pawn->GetActorLocation();
+	FVector End = Start + Pawn->GetActorForwardVector() * 200.f;
+
+	FHitResult Hit;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(Pawn);
+
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	{
+		if (ASOFInteractableActor* Interactable = Cast<ASOFInteractableActor>(Hit.GetActor()))
+		{
+			Interactable->Interact(Pawn);
+			UE_LOG(LogTemp, Log, TEXT("SOF: Interacted with %s"), *Interactable->GetName());
+		}
+	}
+}
+
+void USOFLyraBridge::OnProfessionLevelStreamed()
+{
+	// Level ist fertig → Interact binden
+	BindInteractInput();
+}
+
+void USOFLyraBridge::TryBindInteractInput()
+{
+	if (APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController())
+	{
+		if (!PC->bShowMouseCursor)  // Spieler ist im Gameplay
+		{
+			BindInteractInput();
+			//return;
+		}
+	}
+
+	// Noch nicht im Gameplay → nochmal versuchen
+	if (UWorld* World = GetWorld())
+	{
+		FTimerHandle Handle;
+		World->GetTimerManager().SetTimer(Handle, this, &USOFLyraBridge::TryBindInteractInput, 1.0f, false);
+	}
 }

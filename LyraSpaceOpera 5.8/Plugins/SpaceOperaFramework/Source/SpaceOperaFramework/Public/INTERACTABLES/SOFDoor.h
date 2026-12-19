@@ -35,6 +35,7 @@ public:
 	// Das sichtbare Mesh der Tür
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SOF|Door")
 	TObjectPtr<UStaticMeshComponent> DoorMesh;
+	//TSoftObjectPtr<UStaticMesh> Mesh;
 
 	void InitializeFromDefinition_Implementation(USOFInteractableDefinition* Definition);
 
@@ -46,4 +47,7 @@ private:
 	FRotator ClosedRotation;
 	FRotator TargetRotation;
 	bool bIsMoving = false;
+
+	//FTimerHandle DoorTimerHandle;
+	//void UpdateDoorRotation();
 };
